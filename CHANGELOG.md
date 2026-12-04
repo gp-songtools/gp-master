@@ -3,6 +3,12 @@
 All notable changes to GP Mastering, newest first. The version number is the small tag beside the app's title.
 This file mirrors `changelog.html`, which is the version shown in the app; keep the two in step.
 
+## v71 — Dec 4
+
+### Fixed
+
+- The round play buttons on each stem and **Play all stems** stop again when you press them while they play. Since v68 the button was redrawn on every frame during playback, so a press often never reached it.
+
 ## v70 — Nov 24
 
 ### Added

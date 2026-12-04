@@ -343,7 +343,7 @@ textarea{max-width:100%}
 .eqb{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 4px}
 #eqApply{width:100%;margin:10px 0 0}
 @media(max-width:560px){select,input[type=text],input[type=url],input[type=password],textarea,.ti,.rr select,.rr .req select,.rr .rst select{font-size:16px}}
-.ic{width:16px;height:16px;flex:0 0 auto;vertical-align:-3px;margin-right:6px}
+.ic{width:16px;height:16px;flex:0 0 auto;vertical-align:-3px;margin-right:6px;pointer-events:none}
 .ppb .ic,.zbar .ic,.hrow .ic,.btn .ic,.go .ic,.pvb .ic,.sbtn .ic,.sdl .ic,.gmk .ic,.rr .ic,.aic .ic{display:inline-block}
 .gmk .ic{margin:0 2px}.rr .rp .ic{margin:0 0 0 1px;width:12px;height:12px}.rr .rp{display:inline-grid;place-items:center}
 .sbtn .ic,#mini .ppb[aria-label] .ic{margin:0}
@@ -371,7 +371,7 @@ html:has(body.mini){scroll-padding-bottom:96px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style></head>
 <body><a class="skip" href="#songCard">Skip to the app</a>
-<header class="bar0"><div class="in"><div class="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 18v-5M12 20V8M16 17v-6M20 19V10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><h1><span translate="no">GP Mastering</span> <small>v70</small></h1></div>
+<header class="bar0"><div class="in"><div class="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 18v-5M12 20V8M16 17v-6M20 19V10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><h1><span translate="no">GP Mastering</span> <small>v71</small></h1></div>
 <nav id="helpTop" aria-label="Help and info"><a href="help.html">Guide</a><a href="changelog.html">Changelog</a><a href="help.html#credits">Credits</a><a href="https://gp-songtools.github.io/toolsmenu/privacy.html">Privacy</a><button type="button" id="helpAll">Show all hints</button></nav></div></header>
 <main id="main">
 <div class="intro"><p class="sub">Load a song, hear the master next to the original, adjust, then save. Everything runs in your browser; the audio is uploaded only if you use the optional server or Gemini suggestions.</p><p class="sub">Stem balance splits the song into vocals, drums, bass and other, to rebalance them before mastering or just to download them as WAV files.</p></div>
@@ -2256,8 +2256,10 @@ const sp={mode:null,off:0,t0:0,raf:0,srcs:[],gn:{}};
 const spDur=()=>src&&stemLen?stemLen/src.sampleRate:0;
 const spPos=()=>sp.mode?Math.min(spDur(),pc.currentTime-sp.t0):sp.off;
 function spLabels(){
- STEMS.forEach(s=>{const b=$('sp-'+s);if(!b)return;const on=sp.mode===s;b.innerHTML=on?ICO.stop:ICO.play;b.setAttribute('aria-pressed',on)});
- const m=$('spMix');if(m){const on=sp.mode==='mix';m.innerHTML=on?ICO.stop+'Stop':ICO.play+'Play all stems';m.setAttribute('aria-pressed',on)}
+ /* Runs every frame while playing: touch a button only when its state changes, or the
+    press under the pointer loses its target and the click never arrives. */
+ STEMS.forEach(s=>{const b=$('sp-'+s);if(!b)return;const on=String(sp.mode===s);if(b.getAttribute('aria-pressed')===on&&b.firstChild)return;b.innerHTML=on==='true'?ICO.stop:ICO.play;b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',(on==='true'?'Stop ':'Play ')+s+' alone')});
+ const m=$('spMix');if(m){const on=String(sp.mode==='mix');if(m.getAttribute('aria-pressed')!==on||!m.firstChild){m.innerHTML=on==='true'?ICO.stop+'Stop':ICO.play+'Play all stems';m.setAttribute('aria-pressed',on)}}
  const t=$('spTime');if(t)t.textContent=tc(spPos())+' / '+tc(spDur());
  swHead(spPos());
 }
