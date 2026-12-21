@@ -3,6 +3,12 @@
 All notable changes to GP Mastering, newest first. The version number is the small tag beside the app's title.
 This file mirrors `changelog.html`, which is the version shown in the app; keep the two in step.
 
+## v73 — Dec 21
+
+### Changed
+
+- **DeFormer** on **Separate on: My server** is about three times faster on full songs: the server shares a song between up to four GPUs, so a 3-minute song takes about 80 s instead of 4 minutes. The stems are the same as before. Update your server with a new **Server kit** to get it (the Modal server here updates itself).
+
 ## v72 — Dec 21
 
 ### Added

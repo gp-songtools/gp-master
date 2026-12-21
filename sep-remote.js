@@ -62,7 +62,7 @@ function separateRemote(o) {
     const fold = dOther ? ['vocals', 'drums', 'bass'].filter(s => !stems.includes(s)) : [];
     for (const s of fold) want[s] = om;
     if (dOther) want.other = om;
-    const slow = Object.values(want).includes('deformer') ? ' DeFormer takes about as long as the song itself.' : '';
+    const slow = Object.values(want).includes('deformer') ? ' DeFormer takes about half as long as the song.' : '';
     const ask = Object.keys(want);
     // `model` is for servers from before per-stem models: when every stem uses the same one it still works there
     const same = ask.every(s => want[s] === want[ask[0]]) ? want[ask[0]] : 'mdx';
