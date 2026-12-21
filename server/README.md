@@ -31,10 +31,13 @@ of GPU time, including the start-up. Containers shut down two minutes after the 
 idle server costs nothing. The first song after a break waits about 30–60 s for
 a GPU to start.
 
-DeFormer is the exception. It runs on an A100, which uses credits several times faster per
-minute than the L4, and it is slow: about 1.3x the song's length (a 4-minute song is about
-5 minutes of A100 time, plus 1–2 minutes to start a cold GPU). Choose it per song, for the
-songs where it sounds better; see Modal's pricing page for the current A100 rate.
+DeFormer is the exception. It runs on A100s, which use credits several times faster per
+minute than the L4. A song longer than about a minute is shared between up to four A100s
+(`DFM_PARTS` in `modal_app.py`), one per 45 s: a 3-minute song takes about 80 s instead of
+4 minutes, plus 1–2 minutes to start cold GPUs, and uses a little more A100 time in total
+than one GPU would (about 1.3x the song's length, plus each helper's start-up). Shorter
+songs stay on one A100. Choose it per song, for the songs where it sounds better; see
+Modal's pricing page for the current A100 rate.
 
 You need a Modal account and its command-line tool (`pip install modal`, then
 `modal setup`). Then, in the `gp-master` folder:

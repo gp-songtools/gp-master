@@ -123,7 +123,7 @@ suggests level moves for the chosen genre (rules of thumb, not reference-matched
 the balance you set is the balance you hear. Separation runs in the browser, or
 on your own server with **Separate on: My server** (for example a free Modal GPU;
 the section is uploaded there). **Server kit** in the app downloads a zip that sets one up; a server
-can run Demucs (Meta's htdemucs_ft), DeFormer (Meta's DeFormer M, on an A100) or, for vocals, BS-RoFormer instead of the browser's models, chosen per stem;
+can run Demucs (Meta's htdemucs_ft), DeFormer (Meta's DeFormer M, on up to four A100s) or, for vocals, BS-RoFormer instead of the browser's models, chosen per stem;
 developers can deploy from [`server/README.md`](server/README.md).
 
 **Controls**
