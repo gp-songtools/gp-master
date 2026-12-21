@@ -36,7 +36,7 @@ def decode(out, sr, n):
     return head, stems
 
 
-PLAN = {'vocals': 'deformer', 'drums': 'deformer', 'bass': 'deformer', 'other': 'deformer'}
+PLAN = {'vocals': 'deformer', 'drums': 'deformer', 'bass': 'deformer', 'guitars': 'deformer', 'other': 'deformer'}
 
 
 @app.local_entrypoint()
