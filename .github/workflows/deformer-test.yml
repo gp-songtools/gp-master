@@ -24,21 +24,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Run on Modal
+      - name: Server end-to-end check on Modal (synthetic audio)
         run: |
-          pip install -q modal==1.6.4
-          modal run deformer-test/run.py --out results.tar
-      - name: Encrypt results
-        run: |
-          openssl rand 32 > k
-          openssl enc -aes-256-cbc -pbkdf2 -salt -pass file:k -in results.tar -out results.tar.enc
-          openssl pkeyutl -encrypt -pubin -inkey deformer-test/pub.pem -pkeyopt rsa_padding_mode:oaep -in k -out k.enc
-          rm -f k results.tar
-          ls -l results.tar.enc
-      - uses: actions/upload-artifact@v4
-        with:
-          name: deformer-results
-          path: |
-            results.tar.enc
-            k.enc
-          retention-days: 2
+          pip install -q modal==1.6.4 numpy soundfile
+          modal run deformer-test/e2e.py
