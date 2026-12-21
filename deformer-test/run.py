@@ -14,7 +14,7 @@ CKPT = {  # name -> sha256 from huggingface.co/facebook/DeFormer checksums.sha25
     'deformer_s': 'b29e871046261030f0d8a589d7d5f6db57b5779897cd9c0c4ede0c9f18dd2718',
     'deformer_m': '71e7349625f591af13ecfb2a6dee3411f80609be7066bb278826ef0952d6f7ae',
 }
-CLIP_S = 45          # seconds of each song tested (loudest stretch)
+CLIP_S = 3600        # whole songs (cut to the loudest stretch only if longer)
 SR = 44100
 CORE = ['vocals', 'drums', 'bass']
 
@@ -63,7 +63,7 @@ def _load(link, i):
     pcm = subprocess.run(['ffmpeg', '-v', 'error', '-i', raw, '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'],
                          capture_output=True, check=True).stdout
     x = np.frombuffer(pcm, dtype='<f4').reshape(-1, 2).T.copy()
-    assert x.shape[1] > SR * 5, f'song {i}: could not decode (is the link shared as "Anyone with the link"?)'
+    assert x.shape[1] > SR // 2, f'song {i}: could not decode (is the link shared as "Anyone with the link"?)'
     return x
 
 def _synthetic():
@@ -193,7 +193,7 @@ def full(k: int, link: str, n: str) -> tuple:
     dev = 'cuda'
     x = _loudest(_load(link, k) if link else _synthetic(), CLIP_S * SR)
     tag, files = f'song{k + 1}', {}
-    r = {'song': k + 1, 'model': n, 'gpu': torch.cuda.get_device_name(0)}
+    r = {'song': k + 1, 'model': n, 'gpu': torch.cuda.get_device_name(0), 'dur': round(x.shape[1] / SR, 1)}
     if n == 'deformer_s':
         from demucs.pretrained import get_model
         from demucs.apply import apply_model
