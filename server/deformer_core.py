@@ -66,7 +66,7 @@ def load(device, ckpt_dir):
     m = load_model(f'{ckpt_dir}/{CKPT}', device)
     mem = torch.cuda.get_device_properties(0).total_memory / 2 ** 30 if str(device).startswith('cuda') else 0
     grouped(m, 12 if mem > 32 else 4)   # one window peaks at about 25 GB with 12 slots at once, 15 GB with 4
-    m.batch = 3 if mem > 70 else 1      # windows per pass on an 80 GB A100; one fewer on running out of memory
+    m.batch = 2 if mem > 70 else 1      # windows per pass on an 80 GB A100 (3 ran out); one fewer on running out of memory
     return m
 
 

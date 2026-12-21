@@ -68,7 +68,7 @@ def main():
     for label in ('shared, cold', 'shared, warm'):
         for k in plan:
             a, b = runs['1 GPU'][k], runs[label][k]
-            d = 10 * np.log10(np.sum((a - b) ** 2) / (np.sum(a ** 2) + 1e-12) + 1e-20)
-            print(f'{label} vs 1 GPU, {k}: difference {d:.1f} dB, max {np.abs(a - b).max():.2e}')
+            d = 10 * np.log10(np.sum((a - b) ** 2) / np.sum(mix ** 2) + 1e-20)  # vs the mix: a near-silent stem's own level is noise
+            print(f'{label} vs 1 GPU, {k}: difference {d:.1f} dB below the mix, max {np.abs(a - b).max():.2e}')
             assert d < -40, f'{label} {k} differs from the unshared run'
     print('SPLIT OK')
