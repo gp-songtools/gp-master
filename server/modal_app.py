@@ -8,7 +8,8 @@ The web endpoint is a small CPU container. It starts a GPU job per song and the 
 for the result, so a cold GPU start never runs into the web request time limit.
 
 Wire format (all little-endian):
-  POST /jobs?sr=44100&n=<frames>&stems=vocals,drums,bass&scale=<float>&model=mdx|demucs
+  POST /jobs?sr=44100&n=<frames>&stems=vocals,drums,bass&scale=<float>&models=vocals:roformer,drums:deformer,...
+       (models: mdx | demucs | roformer | deformer per stem; model= is the older single-model form)
        body: interleaved stereo int16; sample = round(x / scale * 32767)
        -> {"id": "<job id>"}
   GET  /jobs/<id>  -> 202 {"state": "running", "done": d, "total": t} while it runs
@@ -16,7 +17,7 @@ Wire format (all little-endian):
                       "provider", "secs"}), then one 16-bit stereo
                       FLAC per stem, in header order; float = decoded * scale * 32768 / 32767
   GET  /health     -> {"ok": true, "version": 2}
-  GET  /check      -> the same plus "models": ["mdx", "demucs"], and checks the token
+  GET  /check      -> the same plus "models" and "stem_models" (what each stem can use), and checks the token
 All except /health need "Authorization: Bearer <GPM_TOKEN>"."""
 import os
 import sys
@@ -98,6 +99,23 @@ torch_image = (
     .add_local_file(HERE / 'demucs_core.py', '/root/demucs_core.py')
     .add_local_file(HERE / 'roformer_core.py', '/root/roformer_core.py')
     .add_local_file(HERE / 'torch_core.py', '/root/torch_core.py')
+)
+# DeFormer M (see deformer_core.py) needs torch>=2.6, so it has its own image and leaves the one
+# above as it is. It runs on an A100: on a 24 GB L4 it is about 5x slower (a 4-minute song ~25 min).
+if modal.is_local():
+    import deformer_core
+    _df_fetch = deformer_core.fetch_script('/deformer')
+    _df_pkg = f'git+https://github.com/facebookresearch/DeFormer@{deformer_core.COMMIT}'
+else:
+    _df_fetch, _df_pkg = 'pass', 'pass'
+deformer_image = (
+    modal.Image.debian_slim(python_version='3.12')
+    .apt_install('git')
+    .pip_install('torch==2.7.1', 'torchaudio==2.7.1', 'numpy==2.2.6', 'soundfile==0.13.1')
+    .run_commands(f'pip install --no-deps "{_df_pkg}"' if modal.is_local() else 'true')
+    .run_commands(py_cmd(_df_fetch))
+    .add_local_file(HERE / 'sep_core.py', '/root/sep_core.py')
+    .add_local_file(HERE / 'deformer_core.py', '/root/deformer_core.py')
 )
 web_image = (
     modal.Image.debian_slim(python_version='3.12')
@@ -215,6 +233,42 @@ class TorchSeparator:
         return out
 
 
+@app.cls(image=deformer_image, gpu=['A100', 'A100-80GB'], cpu=4.0, memory=32768, timeout=1800, scaledown_window=120, max_containers=2)
+class DeFormerSeparator:
+    @modal.enter()
+    def load(self):
+        import torch
+        import deformer_core
+        self.dev = 'cuda' if torch.cuda.is_available() else 'cpu'
+        self.model = deformer_core.load(self.dev, '/deformer')
+        print('DeFormer on', self.dev, torch.cuda.get_device_name(0) if self.dev == 'cuda' else '')
+
+    @modal.method()
+    def run(self, body: bytes, sr: int, n: int, plan: dict, scale: float, key: str) -> bytes:
+        import deformer_core
+
+        def tick(d, t):
+            try:
+                progress[key] = (d, t)
+            except Exception:
+                pass
+        tick(0, 1)  # started: until now poll reports this part as waiting for a GPU
+        try:
+            out = deformer_core.run(body, sr, n, plan, scale, self.model, self.dev, tick)
+        except Exception as e:
+            print('DeFormer separation failed:', repr(e))
+            raise RuntimeError(f'{type(e).__name__}: {e}'[:400]) from None
+        finally:
+            import torch
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+        try:
+            progress[key] = (1, 1)  # finished; poll() removes it once the result is collected
+        except Exception:
+            pass
+        return out
+
+
 @app.function(image=web_image, secrets=[secret], timeout=300)
 @modal.concurrent(max_inputs=20)
 @modal.asgi_app()
@@ -223,10 +277,12 @@ def web():
     from sep_core import merge_results
 
     async def start(body, sr, n, plan, scale):
-        """Standard stems go to the ONNX GPU job, Demucs/RoFormer stems to the PyTorch one, in parallel."""
+        """Standard stems go to the ONNX GPU job, Demucs/RoFormer stems to the PyTorch one and DeFormer
+        stems to the A100 one, all in parallel."""
         ids = []
         mdx = [s for s, m in plan.items() if m == 'mdx']
-        other = {s: m for s, m in plan.items() if m != 'mdx'}
+        other = {s: m for s, m in plan.items() if m in ('demucs', 'roformer')}
+        dfm = {s: m for s, m in plan.items() if m == 'deformer'}
         if mdx:
             key = new_key()
             call = await Separator().run.spawn.aio(body, sr, n, mdx, scale, key)
@@ -234,6 +290,10 @@ def web():
         if other:
             key = new_key()
             call = await TorchSeparator().run.spawn.aio(body, sr, n, other, scale, key)
+            ids.append(call.object_id + '.' + key)
+        if dfm:
+            key = new_key()
+            call = await DeFormerSeparator().run.spawn.aio(body, sr, n, dfm, scale, key)
             ids.append(call.object_id + '.' + key)
         return '~'.join(ids)
 
@@ -257,5 +317,6 @@ def web():
             raise Running(d, t, waiting)
         return outs[0] if len(outs) == 1 else merge_results(outs)
 
-    offers = {'vocals': ['mdx', 'demucs', 'roformer'], 'drums': ['mdx', 'demucs'], 'bass': ['mdx', 'demucs'], 'other': ['demucs']}
+    offers = {'vocals': ['mdx', 'demucs', 'roformer', 'deformer'], 'drums': ['mdx', 'demucs', 'deformer'],
+              'bass': ['mdx', 'demucs', 'deformer'], 'other': ['demucs', 'deformer']}
     return build_api(os.environ.get('GPM_TOKEN', ''), start, poll, offers)

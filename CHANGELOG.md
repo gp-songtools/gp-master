@@ -3,6 +3,12 @@
 All notable changes to GP Mastering, newest first. The version number is the small tag beside the app's title.
 This file mirrors `changelog.html`, which is the version shown in the app; keep the two in step.
 
+## v72 — Dec 21
+
+### Added
+
+- **DeFormer** in the **Models** menus of **Separate on: My server**, for vocals, drums, bass and Other: Meta's newest separation model, often clearer vocals and more detailed drums on dense, produced songs. **Other: DeFormer** is its guitars, keys, piano, strings and the rest added together, and works with **Leftovers in Other** like Demucs Other. It is slow (about as long as the song) and runs on a larger GPU; update your server with a new **Server kit** to get it.
+
 ## v71 — Dec 4
 
 ### Fixed

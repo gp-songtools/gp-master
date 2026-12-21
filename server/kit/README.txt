@@ -59,7 +59,13 @@ In GP Mastering you choose the model for each stem:
   distributed by Ultimate Vocal Remover on the same terms as the standard
   models (credit, free, never in anything paid). Its code is ZFTurbo's Music
   Source Separation Training (MIT licence).
-Modal downloads Demucs and RoFormer (about 1 GB together) while it builds the
+- DeFormer (vocals, drums, bass, Other): Meta's DeFormer M, which splits a song
+  into 12 stems in one pass; GP Mastering uses its vocals, drums and bass, and
+  its other nine stems (guitars, keys, piano, strings...) added together as
+  Other. CC-BY-NC 4.0: credit, non-commercial only. It runs on an A100 GPU and
+  takes about 1.3x the song's length, so it uses Modal credits much faster
+  than the other models; choose it only for the songs that need it.
+Modal downloads Demucs, RoFormer and DeFormer (about 1.6 GB together) while it builds the
 server, so the first deploy takes a few minutes longer. The first song that
 uses one of them waits a little longer while it loads.
 

@@ -371,7 +371,7 @@ html:has(body.mini){scroll-padding-bottom:96px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style></head>
 <body><a class="skip" href="#songCard">Skip to the app</a>
-<header class="bar0"><div class="in"><div class="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 18v-5M12 20V8M16 17v-6M20 19V10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><h1><span translate="no">GP Mastering</span> <small>v71</small></h1></div>
+<header class="bar0"><div class="in"><div class="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 18v-5M12 20V8M16 17v-6M20 19V10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><h1><span translate="no">GP Mastering</span> <small>v72</small></h1></div>
 <nav id="helpTop" aria-label="Help and info"><a href="help.html">Guide</a><a href="changelog.html">Changelog</a><a href="help.html#credits">Credits</a><a href="https://gp-songtools.github.io/toolsmenu/privacy.html">Privacy</a><button type="button" id="helpAll">Show all hints</button></nav></div></header>
 <main id="main">
 <div class="intro"><p class="sub">Load a song, hear the master next to the original, adjust, then save. Everything runs in your browser; the audio is uploaded only if you use the optional server or Gemini suggestions.</p><p class="sub">Stem balance splits the song into vocals, drums, bass and other, to rebalance them before mastering or just to download them as WAV files.</p></div>
@@ -451,7 +451,7 @@ html:has(body.mini){scroll-padding-bottom:96px}
  <div id="srvBox" hidden>
   <div class="airow" style="margin-bottom:6px"><input type="url" id="srvUrl" name="server-url" placeholder="Server address, e.g. https://you--gpm-sep-web.modal.run…" autocomplete="off" spellcheck="false" aria-label="Separation server address"></div>
   <div class="airow"><input type="password" id="srvTok" name="server-token" placeholder="Access token…" autocomplete="off" spellcheck="false" aria-label="Separation server access token"><button type="button" class="btn" id="srvTest">Test</button><button type="button" class="btn" id="srvForget">Forget</button></div>
-  <div class="ssel" style="margin:8px 0 0;align-items:center"><span class="k">Models:</span><span class="pair"><label for="srvM-vocals"  class="k">Vocals</label><select id="srvM-vocals" aria-label="Model for the vocals stem"><option value="mdx">Standard</option><option value="roformer">RoFormer</option><option value="demucs">Demucs</option></select></span><span class="pair"><label for="srvM-drums"  class="k">Drums</label><select id="srvM-drums" aria-label="Model for the drums stem"><option value="mdx">Standard</option><option value="demucs">Demucs</option></select></span><span class="pair"><label for="srvM-bass"  class="k">Bass</label><select id="srvM-bass" aria-label="Model for the bass stem"><option value="mdx">Standard</option><option value="demucs">Demucs</option></select></span><span class="pair"><label for="srvM-other"  class="k">Other</label><select id="srvM-other" aria-label="Model for the other stem"><option value="mdx">Standard</option><option value="demucs">Demucs</option></select></span></div>
+  <div class="ssel" style="margin:8px 0 0;align-items:center"><span class="k">Models:</span><span class="pair"><label for="srvM-vocals"  class="k">Vocals</label><select id="srvM-vocals" aria-label="Model for the vocals stem"><option value="mdx">Standard</option><option value="roformer">RoFormer</option><option value="demucs">Demucs</option><option value="deformer">DeFormer</option></select></span><span class="pair"><label for="srvM-drums"  class="k">Drums</label><select id="srvM-drums" aria-label="Model for the drums stem"><option value="mdx">Standard</option><option value="demucs">Demucs</option><option value="deformer">DeFormer</option></select></span><span class="pair"><label for="srvM-bass"  class="k">Bass</label><select id="srvM-bass" aria-label="Model for the bass stem"><option value="mdx">Standard</option><option value="demucs">Demucs</option><option value="deformer">DeFormer</option></select></span><span class="pair"><label for="srvM-other"  class="k">Other</label><select id="srvM-other" aria-label="Model for the other stem"><option value="mdx">Standard</option><option value="demucs">Demucs</option><option value="deformer">DeFormer</option></select></span></div>
   <label class="chk" style="margin:8px 0 6px"><input type="checkbox" id="srvRemember"><span>Remember the token on this device<small>Unchecked, it is kept only until you close the page.</small></span></label>
   <p class="hint" id="srvMsg" role="status" style="margin:0 0 4px">Runs the same models on your own server, for example a free Modal GPU. The section you separate is uploaded to that server.</p>
   <p class="hint" style="margin:0 0 10px">No server yet? <button type="button" class="btn" id="srvKit"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Server kit</button> sets one up on Modal in a few commands; its README explains each step.</p>
@@ -467,7 +467,7 @@ html:has(body.mini){scroll-padding-bottom:96px}
  <div id="mix" hidden>
   <div id="mixRows"></div>
   <div id="leftRow" hidden style="margin:2px 0 10px"><div class="ssel" style="margin:0;align-items:center"><label for="leftAmt"  class="k">Leftovers in Other</label><input type="range" id="leftAmt" min="0" max="100" step="5" value="0" aria-label="Leftovers added to the Demucs Other stem" style="flex:1;min-width:70px"><span id="leftV" style="min-width:2.6em;text-align:right">0%</span></div>
-  <p class="hint" style="margin:2px 0 0">Demucs Other leaves out anything no model caught, such as a falsetto line the vocal model missed. This adds that back: 0% is pure Demucs Other, 100% is the same as Standard Other (the song minus the other stems), drum residue included.</p></div>
+  <p class="hint" style="margin:2px 0 0">Demucs or DeFormer Other leaves out anything no model caught, such as a falsetto line the vocal model missed. This adds that back: 0% is pure Demucs Other, 100% is the same as Standard Other (the song minus the other stems), drum residue included.</p></div>
   <div class="sp"><button type="button" class="go alt" id="spMix" aria-pressed="false"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 3v10l8-5z" fill="currentColor"/></svg>Play all stems</button><span id="spTime">0:00 / 0:00</span></div>
   <input type="range" id="spSeek" min="0" max="1" step="0.1" value="0" aria-label="Stem player position">
   <p class="hint" style="margin:0 0 6px">The round play buttons play one stem alone, leveled up so quiet stems are audible. <b>Play all stems</b> mixes them at the levels you set and follows the sliders and switches as you listen. Only the separated section plays; switching buttons keeps your place.</p>
@@ -2354,11 +2354,11 @@ function msRefresh(){
  spGains();
  if(regions.some(isStemEdit)){regRender();drawWave()}
 }
-/* Leftovers for a Demucs Other: O.raw is Demucs's own Other; O.d.other = raw + amount x (song - all four stems).
-   0 keeps the pure Demucs Other, 100 gives exactly the song minus the other stems (Standard Other). */
+/* Leftovers for a server-made Other (Demucs or DeFormer, O.om): O.raw is that model's own Other; O.d.other = raw + amount x (song - all four stems).
+   0 keeps the model's own Other, 100 gives exactly the song minus the other stems (Standard Other). */
 let leftAmt=0;
 function leftApply(){
- const O=orig&&orig.stems,on=!!(O&&O.om==='demucs'&&O.raw);$('leftRow').hidden=!on;if(!on)return;
+ const O=orig&&orig.stems,on=!!(O&&O.om&&O.raw);$('leftRow').hidden=!on;if(!on)return;
  $('leftAmt').value=leftAmt;$('leftV').textContent=leftAmt+'%';
  const a=leftAmt/100,ch=chans(orig.buf),ks=Object.keys(O.d).filter(k=>k!=='other'&&O.d[k]),n=O.len;
  O.d.other=[0,1].map(c=>{const r=O.raw[c],y=new Float32Array(r);if(!a)return y;const m=ch[c],o=O.start,ss=ks.map(k=>O.d[k][c]);
@@ -2505,7 +2505,7 @@ function runSeparation(scope){
   if(!/^https?:\/\/\S+$/.test(u)||!$('srvTok').value){ssay('Enter your separation server\u2019s address and access token, or choose Separate on: This browser.',1);free();return}
   stemWorker=separateRemote({mix,stems:[...chosen,'other'],sampleRate:src.sampleRate,url:u,token:$('srvTok').value,models:srvModels(),onStatus:t=>ssay(t),onProgress:f=>{$('sbar').style.width=(f*100).toFixed(1)+'%'}});
   stemWorker.then(d=>{
-   orig.stems={d:d.result,start:r.start,len:r.len,scope,om:d.models.other==='demucs'?'demucs':''};
+   orig.stems={d:d.result,start:r.start,len:r.len,scope,om:SEP_SRV_OTHER.includes(d.models.other)?d.models.other:''};
    if(orig.stems.om)orig.stems.raw=d.result.other;leftApply();arrStems();
    $('sbar').style.width='100%';
    ssay(`Separated ${scope==='preview'?'the 30-second section':'the whole song'} in ${((performance.now()-t0)/60000).toFixed(1)} min on your server${(t=>t.length?' with '+t.join(', '):'')(Object.entries(d.models).filter(([,m])=>m!=='mdx').map(([k,m])=>SEP_MNAME[m]+' '+k))}${d.provider?' ('+(/CUDA/.test(d.provider)?'GPU':'CPU')+', '+d.serverSecs+' s of processing)':''}.`);
@@ -2923,8 +2923,8 @@ function songSaveSoon(){
 }
 async function stemsSave(){
  const O=orig&&orig.stems;if(!songFp||!O)return;
- // Other is normally the song minus the stems and is rebuilt on load; a model's own Other (Demucs) is saved too
- const fp=songFp,names=Object.keys(O.d).filter(k=>(k!=='other'||O.om==='demucs')&&O.d[k]),data={};let bytes=0;
+ // Other is normally the song minus the stems and is rebuilt on load; a model's own Other (Demucs, DeFormer) is saved too
+ const fp=songFp,names=Object.keys(O.d).filter(k=>(k!=='other'||!!O.om)&&O.d[k]),data={};let bytes=0;
  for(const k of names)data[k]=(k==='other'&&O.raw?O.raw:O.d[k]).map(x=>{const q=new Int16Array(x.length);for(let i=0;i<x.length;i++){const v=Math.round(x[i]*32767);q[i]=v>32767?32767:v<-32768?-32768:v}bytes+=q.byteLength;return q.buffer});
  const S={saved:Date.now(),bytes,scope:O.scope,start:O.start,len:O.len,names,fs:orig.buf.sampleRate,srcLen:orig.buf.length,om:O.om||''};
  $('sSaved').textContent='Saving the stems on this device so you will not need to separate this song again…';
@@ -2969,7 +2969,7 @@ async function songRestore(fp,gen){
    for(const k of S.names)if(rec.data[k])d[k]=rec.data[k].map(b=>{const q=new Int16Array(b),x=new Float32Array(q.length);for(let i=0;i<q.length;i++)x[i]=q[i]/32767;return x});
    if(!d.other)d.other=[0,1].map(c=>{const x=Float32Array.from(ch[c].subarray(S.start,S.start+n));for(const k in d){const y=d[k][c];for(let i=0;i<n;i++)x[i]-=y[i]}return x});
    STEMS.forEach(k=>{if(m.sgain&&isNum(m.sgain[k]))sgain[k]=Math.max(-24,Math.min(12,m.sgain[k]));if(m.smute&&typeof m.smute[k]==='boolean')smute[k]=m.smute[k]});
-   orig.stems={d,start:S.start,len:n,scope:S.scope==='preview'?'preview':'full',om:S.om==='demucs'&&S.names.includes('other')?'demucs':''};
+   orig.stems={d,start:S.start,len:n,scope:S.scope==='preview'?'preview':'full',om:SEP_SRV_OTHER.includes(S.om)&&S.names.includes('other')?S.om:''};
    if(orig.stems.om)orig.stems.raw=d.other;leftAmt=isNum(m.lo)?Math.max(0,Math.min(100,Math.round(m.lo))):0;leftApply();arrStems();if(stemData)mixRows();regRender();drawWave();
    ssay('Stems restored from '+new Date(S.saved).toLocaleDateString()+' ('+(S.scope==='preview'?'the 30-second section':'the whole song')+'). No need to separate again.');
    got.push('stems');
@@ -3795,7 +3795,7 @@ const HELP={
 <p>Separation downloads about 123 MB of models the first time and is slow — several times the length of the audio. <b>Use the 30-second option first</b>, and use a desktop browser: a full song needs more memory than most phones have.</p>
 <p><b>Separate once:</b> the stems are saved on this device with the song&rsquo;s regions and stem levels, and come back automatically when you load the same file again, even after a refresh. <b>Forget saved stems</b> removes them.</p>
 <p>Stems only apply to the section you separated. Separated audio carries artifacts; real stems from your session are always better if you have them.</p>
-<p><b>Separate on: My server</b> runs the same models on your own server (for example a free Modal GPU) instead of in this browser: much faster, but the section is uploaded to that server. Paste its address and access token and press Test. No server yet? <b>Server kit</b> downloads a small zip that sets one up on Modal; follow its README.txt. <b>Models</b> picks one per stem: Standard (the browser&rsquo;s), Demucs (Meta&rsquo;s htdemucs_ft, often crisper drums) or, for vocals, RoFormer (a newer, heavier vocal model). Other: Standard is the song minus the stems (adds up exactly, but collects their leftovers); Other: Demucs is Demucs&rsquo;s own, usually cleaner, Other model. With it, <b>Leftovers in Other</b> adds back what no model caught (0% pure Demucs, 100% the same as Standard). Mix and match, and compare on one song.</p>`,
+<p><b>Separate on: My server</b> runs the same models on your own server (for example a free Modal GPU) instead of in this browser: much faster, but the section is uploaded to that server. Paste its address and access token and press Test. No server yet? <b>Server kit</b> downloads a small zip that sets one up on Modal; follow its README.txt. <b>Models</b> picks one per stem: Standard (the browser&rsquo;s), Demucs (Meta&rsquo;s htdemucs_ft, often crisper drums) or, for vocals, RoFormer (a newer, heavier vocal model), or DeFormer (Meta&rsquo;s newest model, often the clearest vocals and drums on dense, produced songs, but slow: about as long as the song, on a costlier GPU). Other: Standard is the song minus the stems (adds up exactly, but collects their leftovers); Other: Demucs is Demucs&rsquo;s own, usually cleaner, Other model; Other: DeFormer is its guitars, keys, piano, strings and the rest added together. With either, <b>Leftovers in Other</b> adds back what no model caught (0% the model&rsquo;s own Other, 100% the same as Standard). Mix and match, and compare on one song.</p>`,
 'Processing mode':`<p><b>Full master</b> analyzes the song and adapts every stage to it. <b>Light polish</b> applies one fixed EQ and compressor, identical for every song. <b>Loudness only</b> changes no tone at all.</p>
 <p>Loudness only is the honest choice when you trust your mix. It is also the best way to hear what the other modes are doing: master once each way and compare.</p>
 <p>Clarity, width, the vocal enhancer, the pumper and the processing amount apply to Full master only.</p>`,
