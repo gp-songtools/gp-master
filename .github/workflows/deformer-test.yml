@@ -1,0 +1,44 @@
+# One-off DeFormer quality test (deformer-test/run.py) on Modal; runs only on the claude/ test branch.
+# Song links come from the DEFORMER_SONGS secret. The repo is public, so results are encrypted
+# to deformer-test/pub.pem before upload and nothing about the songs is printed.
+name: DeFormer test
+
+on:
+  push:
+    branches: ['claude/fervent-darwin-g20zre']
+    paths: ['deformer-test/**', '.github/workflows/deformer-test.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+      DEFORMER_SONGS: ${{ secrets.DEFORMER_SONGS }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run on Modal
+        run: |
+          pip install -q modal==1.6.4
+          modal run deformer-test/run.py --out results.tar
+      - name: Encrypt results
+        run: |
+          openssl rand 32 > k
+          openssl enc -aes-256-cbc -pbkdf2 -salt -pass file:k -in results.tar -out results.tar.enc
+          openssl pkeyutl -encrypt -pubin -inkey deformer-test/pub.pem -pkeyopt rsa_padding_mode:oaep -in k -out k.enc
+          rm -f k results.tar
+          ls -l results.tar.enc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deformer-results
+          path: |
+            results.tar.enc
+            k.enc
+          retention-days: 2
