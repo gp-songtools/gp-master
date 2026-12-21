@@ -4,7 +4,8 @@ Model: DeFormer M ("DeFormer: Latent-Based Music Source Separation Beyond Four S
 Yossi Adi, Meta; github.com/facebookresearch/DeFormer, CC-BY-NC 4.0, so used with credit, free,
 never in anything paid). One pass gives 12 stems; vocals, drums and bass are used as they are and
 Other is the other nine added together (piano, guitars, wind, pitched percussion, keys, sitar,
-sfx, strings). Code pinned at COMMIT, weights checked against CKPT_SHA256 at image build.
+sfx, strings). A job that asks for "guitars" gets the acoustic and electric guitar slots as their own
+stem, left out of its Other, so the stems add up to the same whole either way. Code pinned at COMMIT, weights checked against CKPT_SHA256 at image build.
 Inference is the package's Separator (4 s windows, half overlap, Hann weights floored at 1e-2),
 rewritten here to report progress, to run several windows per pass and to share a song's windows
 between GPUs (stems(), part()); see grouped() for the one change to the network's forward."""
@@ -13,6 +14,7 @@ CKPT = 'deformer_m.pt'
 CKPT_URL = 'https://huggingface.co/facebook/DeFormer/resolve/main/' + CKPT
 CKPT_SHA256 = '71e7349625f591af13ecfb2a6dee3411f80609be7066bb278826ef0952d6f7ae'
 CORE = ('vocals', 'drums', 'bass')
+GROUPS = {'guitars': ('ac_guitar', 'e_guitar')}  # stems made of several slots, taken out of Other when asked for
 OVERLAP = 0.5
 
 
@@ -80,9 +82,12 @@ def windows(N, seg):
 
 
 def rows_for(cfg, want):
-    """Slot indices summed into each wanted stem ('other' = the nine extra slots)."""
+    """Slot indices summed into each wanted stem. 'other' = every slot that no other stem could
+    claim: not vocals, drums or bass, nor in a group (guitars) that is wanted too."""
     idx = {s: i for i, s in enumerate(cfg.sources)}
-    return [[i for k, i in idx.items() if k not in CORE] if s == 'other' else [idx[s]] for s in want]
+    out = set(CORE).union(*(GROUPS[s] for s in want if s in GROUPS))
+    return [[i for k, i in idx.items() if k not in out] if s == 'other'
+            else [idx[k] for k in GROUPS.get(s, (s,))] for s in want]
 
 
 def accumulate(x, starts, rows, model, device, progress=None):

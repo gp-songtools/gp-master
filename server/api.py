@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 VERSION = 3
-STEMS = ('vocals', 'drums', 'bass', 'other')  # 'other' only from models that make it (Demucs)
+STEMS = ('vocals', 'drums', 'bass', 'guitars', 'other')  # 'other' only from models that make it (Demucs, DeFormer); 'guitars' only DeFormer
 
 
 class Running(Exception):

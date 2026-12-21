@@ -117,7 +117,7 @@ input[type=range]{width:100%;margin:12px 0 8px;accent-color:var(--ac);height:28p
 .go.alt[aria-pressed=true]{border-color:var(--ac);background:var(--acw)}
 .save{margin-top:16px}
 .btn{color:var(--ink);white-space:nowrap}
-.btn:disabled,.zbar button:disabled,.hrow button:disabled,#applyS:disabled{opacity:.4;cursor:not-allowed}
+.btn:disabled,.aic .ab button:disabled,.zbar button:disabled,.hrow button:disabled,#applyS:disabled{opacity:.4;cursor:not-allowed}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 @media(max-width:380px){.two{grid-template-columns:1fr}}
 /* Inputs */
@@ -285,6 +285,7 @@ body.mini main{padding-bottom:92px}
 .hx p{margin:0 0 8px;max-width:72ch}.hx p:last-child{margin:0}
 .hx b{color:var(--ink)}
 /* Stems */
+.ssel label[hidden]{display:none}
 .sdist{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;margin:2px 0 10px;font-size:15px}.sdist label{display:flex;justify-content:space-between;align-items:center;gap:8px}
 @media(max-width:480px){.sdist{grid-template-columns:1fr}}
 .sdist select{min-width:0;max-width:60%}
@@ -371,7 +372,7 @@ html:has(body.mini){scroll-padding-bottom:96px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style></head>
 <body><a class="skip" href="#songCard">Skip to the app</a>
-<header class="bar0"><div class="in"><div class="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 18v-5M12 20V8M16 17v-6M20 19V10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><h1><span translate="no">GP Mastering</span> <small>v73</small></h1></div>
+<header class="bar0"><div class="in"><div class="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 18v-5M12 20V8M16 17v-6M20 19V10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><h1><span translate="no">GP Mastering</span> <small>v74</small></h1></div>
 <nav id="helpTop" aria-label="Help and info"><a href="help.html">Guide</a><a href="changelog.html">Changelog</a><a href="help.html#credits">Credits</a><a href="https://gp-songtools.github.io/toolsmenu/privacy.html">Privacy</a><button type="button" id="helpAll">Show all hints</button></nav></div></header>
 <main id="main">
 <div class="intro"><p class="sub">Load a song, hear the master next to the original, adjust, then save. Everything runs in your browser; the audio is uploaded only if you use the optional server or Gemini suggestions.</p><p class="sub">Stem balance splits the song into vocals, drums, bass and other, to rebalance them before mastering or just to download them as WAV files.</p></div>
@@ -446,7 +447,8 @@ html:has(body.mini){scroll-padding-bottom:96px}
 <section class="card" id="stems">
  <h2 class="lbl" data-n="3">Stem balance <span class="opt">(optional)</span></h2>
  <p class="hint" style="margin:0 0 10px">Splits the song into vocals, drums, bass and other, shows each stem's waveform, lets you listen to them, download them as WAV files, and rebalance them before mastering. Separating is slow and downloads 123 MB of models the first time, so start with the 30-second section.</p>
- <div class="ssel" id="ssel"><span class="k">Separate:</span><label><input type="checkbox" id="ss-vocals" checked>Vocals</label><label><input type="checkbox" id="ss-drums" checked>Drums</label><label><input type="checkbox" id="ss-bass" checked>Bass</label><span class="n">Anything you skip stays in Other, and fewer stems finish sooner.</span></div>
+ <div class="ssel" id="ssel"><span class="k">Separate:</span><label><input type="checkbox" id="ss-vocals" checked>Vocals</label><label><input type="checkbox" id="ss-drums" checked>Drums</label><label><input type="checkbox" id="ss-bass" checked>Bass</label><label id="gtrL" hidden><input type="checkbox" id="ss-guitars">Guitars</label><span class="n">Anything you skip stays in Other, and fewer stems finish sooner.</span></div>
+ <p class="hint" id="gtrHint" hidden style="margin:-4px 0 8px">Guitars needs the <b>Other</b> model below set to DeFormer.</p>
  <div class="ssel"><label for="sepOn"  class="k">Separate on:</label><select id="sepOn" aria-label="Where to separate"><option value="browser">This browser</option><option value="server">My server</option></select></div>
  <div id="srvBox" hidden>
   <div class="airow" style="margin-bottom:6px"><input type="url" id="srvUrl" name="server-url" placeholder="Server address, e.g. https://you--gpm-sep-web.modal.run…" autocomplete="off" spellcheck="false" aria-label="Separation server address"></div>
@@ -478,7 +480,7 @@ html:has(body.mini){scroll-padding-bottom:96px}
   <div class="chips" id="db"><button type="button" data-v="0" aria-pressed="true">Off</button><button type="button" data-v="1" aria-pressed="false">Light</button><button type="button" data-v="2" aria-pressed="false">Medium</button><button type="button" data-v="3" aria-pressed="false">Thick</button></div>
   <p class="hint" style="margin:-6px 0 4px">Adds two slightly detuned, delayed copies of the vocal, one leaning left and one right, like a double-tracked take. Works on the separated vocal only.</p>
   <span class="lbl" style="margin-top:14px">Stem distortion <span class="opt">(per stem, type set under Distortion)</span></span>
-  <div class="sdist"><label>Vocals<select id="sd-vocals" aria-label="Distort vocals"><option value="0">Off</option><option value="1">Light</option><option value="2">Medium</option><option value="3">Heavy</option></select></label><label>Drums<select id="sd-drums" aria-label="Distort drums"><option value="0">Off</option><option value="1">Light</option><option value="2">Medium</option><option value="3">Heavy</option></select></label><label>Bass<select id="sd-bass" aria-label="Distort bass"><option value="0">Off</option><option value="1">Light</option><option value="2">Medium</option><option value="3">Heavy</option></select></label><label>Other<select id="sd-other" aria-label="Distort other"><option value="0">Off</option><option value="1">Light</option><option value="2">Medium</option><option value="3">Heavy</option></select></label></div>
+  <div class="sdist"><label>Vocals<select id="sd-vocals" aria-label="Distort vocals"><option value="0">Off</option><option value="1">Light</option><option value="2">Medium</option><option value="3">Heavy</option></select></label><label>Drums<select id="sd-drums" aria-label="Distort drums"><option value="0">Off</option><option value="1">Light</option><option value="2">Medium</option><option value="3">Heavy</option></select></label><label>Bass<select id="sd-bass" aria-label="Distort bass"><option value="0">Off</option><option value="1">Light</option><option value="2">Medium</option><option value="3">Heavy</option></select></label><label id="sdl-guitars" style="display:none">Guitars<select id="sd-guitars" aria-label="Distort guitars"><option value="0">Off</option><option value="1">Light</option><option value="2">Medium</option><option value="3">Heavy</option></select></label><label>Other<select id="sd-other" aria-label="Distort other"><option value="0">Off</option><option value="1">Light</option><option value="2">Medium</option><option value="3">Heavy</option></select></label></div>
  </div>
 </section>
 
@@ -1018,7 +1020,7 @@ function wpRange(){
    anywhere (Preview, undo, seeking) reuses chunks already rendered. */
 function wpNext(s){const[lo,hi]=wpRange(),gs=lo+Math.floor((s-lo)/SEG+1e-6)*SEG,e=Math.min(gs+SEG,hi);return{gs,e,n:e>=hi-1e-3?(lp.loop?lo:null):e}}
 const hsh=t=>{let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return h.toString(36)};
-function lpSig(){const c=getCfg();delete c.eq;delete c.fmt;return hsh(JSON.stringify([c,regions.map(({note,...r})=>r),grid,arr,sgain,smute,leftAmt,refOn()?refAvg:0,stemData?stemLen:0]))}
+function lpSig(){const c=getCfg();delete c.eq;delete c.fmt;return hsh(JSON.stringify([c,regions.map(({note,...r})=>r),grid,arr,sgain,smute,leftAmt,refOn()?refAvg:0,stemData?stemGen:0]))}
 const pk=(s,e)=>Math.round(s*1000)+'-'+Math.round(e*1000),lpKey=(sig,s,e)=>sig+'|'+pk(s,e);
 function lpPut(sig,s,e,b){
  lp.cache.set(lpKey(sig,s,e),b);lp.last.delete(pk(s,e));lp.last.set(pk(s,e),b);
@@ -1381,7 +1383,7 @@ function regRender(){
   return `<div class="rr${i===regSel?' sel':''}${r.note?' ai':''}"${r.note?` title="${esc(r.note)}"`:''}><span class="tm" data-sel="${i}"><input class="ti" data-ts="${i}" value="${tcf(r.s/fs)}" inputmode="decimal" aria-label="Region ${i+1} start"> &ndash; <input class="ti" data-te="${i}" value="${tcf(r.e/fs)}" inputmode="decimal" aria-label="Region ${i+1} end"><button type="button" class="rp" data-rp="${i}" aria-label="Play from the start of region ${i+1}" title="Play from the start of this region">${ICO.play}</button></span>`+
    `<select data-m="${i}" aria-label="What happens in region ${i+1}">`+Object.entries(RMODE).map(([k,v])=>`<option value="${k}"${r.mode===k?' selected':''}>${v}</option>`).join('')+`</select>`+
    amt+`<button class="x" data-x="${i}" aria-label="Remove region">Remove</button>`
-   +(TARG[r.mode]?`<div class="rst"><label>Applies to <select data-st="${i}" aria-label="Region ${i+1} applies to"><option value="">Whole mix</option>${Object.entries(STEMN).map(([k,v])=>`<option value="${k}"${r.stem===k?' selected':''}>${v}</option>`).join('')}</select></label>${stemWait(r)?`<span class="rw">${esc(stemWait(r))}</span>`:isStemEdit(r)?`<span class="ok">Applied to the ${esc(r.stem)} stem.</span>`:''}</div>`:'')+`</div>`;
+   +(TARG[r.mode]?`<div class="rst"><label>Applies to <select data-st="${i}" aria-label="Region ${i+1} applies to"><option value="">Whole mix</option>${stemOpts(r.stem).map(([k,v])=>`<option value="${k}"${r.stem===k?' selected':''}>${v}</option>`).join('')}</select></label>${stemWait(r)?`<span class="rw">${esc(stemWait(r))}</span>`:isStemEdit(r)?`<span class="ok">Applied to the ${esc(r.stem)} stem.${r.stem==='other'&&stemData.guitars?' Guitars are a separate stem now, so they are not included.':''}</span>`:''}</div>`:'')+`</div>`;
  }).join('');
  $('regList').querySelectorAll('[data-m]').forEach(s=>s.onchange=()=>{
   const i=+s.dataset.m;regions[i].mode=s.value;
@@ -1418,9 +1420,9 @@ function genCtl(r,i,sel,rng){
  if(r.mode==='down')return sel('kind',[['noise','Noise sweep down'],['sub','Sub drop'],['both','Noise + sub drop']],'Downlifter type')+'level'+rng('amt','Level',0,100,1)+`<label><input type="checkbox" data-fx="${i}" data-k="imp"${r.imp?' checked':''}>impact hit</label>`;
  let h=sel('kind',[['noise','Noise riser'],['synth','Synth riser'],['tape','Tape riser (your audio sped up)'],['pitch','Pitch riser (your audio pitched up)']],'Riser type')+'level'+rng('amt','Level',0,100,1);
  if(r.kind==='synth')h+='rises'+sel('oct',[[1,'1 octave'],[2,'2 octaves'],[3,'3 octaves']].map(([v,t])=>[String(v),t]),'Octaves')+'to'+sel('key',FXP.riser.key.map(k=>[k,k]),'Ending note');
- if(r.kind==='tape')h+='source'+sel('src',[['mix','Whole mix'],['vocals','Vocals'],['drums','Drums'],['bass','Bass'],['other','Other']],'Source')+'snippet'+sel('sn',[['0.5','1/2 beat'],['1','1 beat'],['2','2 beats'],['4','1 bar']],'Snippet length')
+ if(r.kind==='tape')h+='source'+sel('src',[['mix','Whole mix'],...stemOpts(r.src,1)],'Source')+'snippet'+sel('sn',[['0.5','1/2 beat'],['1','1 beat'],['2','2 beats'],['4','1 bar']],'Snippet length')
   +'from'+`<input class="ti" data-fx="${i}" data-k="st" value="${r.st>=0?tcf(r.st):''}" placeholder="auto" inputmode="decimal" aria-label="Snippet start time, empty for the beat before the riser" style="width:66px">`+'rises'+sel('oct',[['1','1 octave'],['2','2 octaves']],'Octaves');
- if(r.kind==='pitch')h+='source'+sel('src',[['mix','Whole mix'],['vocals','Vocals'],['drums','Drums'],['bass','Bass'],['other','Other']],'Source')+'rises'+sel('oct',[['1','1 octave'],['2','2 octaves']],'Octaves')
+ if(r.kind==='pitch')h+='source'+sel('src',[['mix','Whole mix'],...stemOpts(r.src,1)],'Source')+'rises'+sel('oct',[['1','1 octave'],['2','2 octaves']],'Octaves')
   +`<label><input type="checkbox" data-fx="${i}" data-k="frz"${r.frz?' checked':''}>hold the sound at</label>`+`<input class="ti" data-fx="${i}" data-k="st" value="${r.st>=0?tcf(r.st):''}" placeholder="start" inputmode="decimal" aria-label="Time of the sound to hold, empty for the riser start" style="width:66px">`;
  return h;
 }
@@ -1484,14 +1486,18 @@ const regEqOn=()=>regions.some(r=>r.mode==='eq'&&r.amt&&!isStemEdit(r));
 /* Stem edits: a level, EQ or tame region with r.stem acts on that stem only,
    inside buildFromStems, before the stem's own chain and the sum. Until the song
    is separated over the region, with "Master the rebalanced mix" on, it waits. */
-const STEMN={vocals:'Vocals',drums:'Drums',bass:'Bass',other:'Other (pads, synths, guitars, keys)'};
+const STEMN={vocals:'Vocals',drums:'Drums',bass:'Bass',guitars:'Guitars',other:'Other (pads, synths, guitars, keys)'};
+/* Guitars is an optional fifth stem (DeFormer on the server). Offered once it exists or is set up to be made, or where cur already uses it. */
+const hasGtr=()=>!!(stemData&&stemData.guitars),gtrOn=()=>hasGtr()||gtrWant();
+const stemOpts=(cur,sh)=>{const g=gtrOn();return Object.entries(STEMN).filter(([k])=>k!=='guitars'||g||cur===k).map(([k,v])=>[k,k!=='other'?v:sh?'Other':g?'Other (pads, synths, keys)':v])};
+const noStem=s=>s==='guitars'?'the guitars stem was not separated. Under Stem balance, choose My server, set Other to DeFormer, tick Guitars and separate again.':'the '+s+' stem was not separated. Tick it under Stem balance and separate again.';
 const TARG={gain:1,eq:1,tame:1,filter:1,reverb:1,delay:1,pan:1,pitch:1};
 const isStemEdit=r=>!!r.stem&&!!STEMN[r.stem]&&!!TARG[r.mode];
 const stemsWhole=()=>!!src&&!!stemData&&stemsCover(0,src.length)&&$('useStems').checked;
 function stemWait(r){
  if(!isStemEdit(r))return'';
  if(!stemData)return'Waiting for stems: separate the whole song under Stem balance to apply this.';
- if(!stemData[r.stem])return'Waiting: the '+r.stem+' stem was not separated. Tick it under Stem balance and separate again.';
+ if(!stemData[r.stem])return'Waiting: '+noStem(r.stem);
  if(!stemsCover(r.s,r.e-r.s))return'Waiting for stems: the separated section does not cover this region. Separate the whole song.';
  if(!$('useStems').checked)return'Not applied: turn on \u201cMaster the rebalanced mix\u201d under Stem balance.';
  if(smute[r.stem])return'Not applied: the '+r.stem+' stem is muted.';
@@ -1538,7 +1544,7 @@ function regEq(ch,off,fs,list){
    30 s preview, 5 s preview chunk) adds the slice it overlaps, so all agree. */
 const FXM={filter:1,pan:1,reverb:1,delay:1,pitch:1};
 const FXP={pitch:{semi:[-12,12,12],amt:[0,100,100]},
- riser:{kind:['noise','synth','tape','pitch'],amt:[0,100,50],oct:[1,3,2],key:['A','A#','B','C','C#','D','D#','E','F','F#','G','G#'],src:['mix','vocals','drums','bass','other'],st:[-1,1e5,-1],sn:[.5,4,1],frz:[0,1,0]},
+ riser:{kind:['noise','synth','tape','pitch'],amt:[0,100,50],oct:[1,3,2],key:['A','A#','B','C','C#','D','D#','E','F','F#','G','G#'],src:['mix','vocals','drums','bass','guitars','other'],st:[-1,1e5,-1],sn:[.5,4,1],frz:[0,1,0]},
  down:{kind:['noise','sub','both'],amt:[0,100,50],imp:[0,1,1]},
  filter:{ft:['lp','hp'],f0:[20,20000,400],f1:[20,20000,16000],q:[.5,8,1.2]},reverb:{amt:[0,100,35],sz:['medium','small','large','huge']},
  delay:{amt:[0,100,35],dt:['1/8','1/2','1/4','1/4d','1/8d','1/16'],fb:[0,85,40],pp:[0,1,1]},pan:{amt:[-100,100,0],wd:[0,200,100]}};
@@ -1709,6 +1715,7 @@ function songRms(){if(genRmsC&&genRmsC.f===fileGen+'.'+arrGen)return genRmsC.v;c
 function genSrc(r){
  if(r.mode!=='riser'||(r.kind!=='tape'&&r.kind!=='pitch'))return{ok:true};
  if(r.src==='mix')return{ok:true,d:chans(src),o:0,id:'mix:'+fileGen+'.'+arrGen};
+ if(stemData&&!stemData[r.src]&&r.src==='guitars')return{ok:false,why:'Waiting: '+noStem(r.src)};
  if(!stemData||!stemData[r.src])return{ok:false,why:'Waiting for stems: separate the song under Stem balance to use the '+r.src+' stem as the source, or choose Whole mix.'};
  return{ok:true,d:stemData[r.src],o:stemStart,id:r.src+':'+stemGen};
 }
@@ -2032,7 +2039,7 @@ function applyCfg(c){
  satMode=pick(c.satMode,v=>v==='auto'||v==='off'||(isNum(v)&&v>=1&&v<=3),satMode);
  distMode=pick(c.distMode,v=>isNum(v)&&v>=0&&v<=3,distMode);
  distType=pick(c.distType,v=>typeof v==='string'&&DT[v],distType);
- if(c.sdist&&typeof c.sdist==='object')STEMS.forEach(k=>{const v=c.sdist[k];if(isNum(v)&&v>=0&&v<=3)sdist[k]=v});
+ if(c.sdist&&typeof c.sdist==='object')STEMS.forEach(k=>{const v=k==='guitars'&&!(k in c.sdist)?0:c.sdist[k];if(isNum(v)&&v>=0&&v<=3)sdist[k]=v});
  satChar=pick(c.satChar,v=>typeof v==='string'&&SATC[v],satChar);
  dblAmt=pick(c.dblAmt,v=>isNum(v)&&v>=0&&v<=3,dblAmt);
  if(isNum(c.lufs)&&c.lufs>=-24&&c.lufs<=-6)sync(c.lufs);
@@ -2178,7 +2185,7 @@ function makeSat(ch,lv,fs,rmsIn){
    on any track. Overdrive and Fuzz use anti-aliased waveshaping; Crush aliases on purpose. */
 const DT={od:{n:'Overdrive',b:.2,hp:100,lp:7000,g:[3,6,12]},fz:{n:'Fuzz',b:.25,hp:200,lp:5000,g:[12,30,80],hard:1},cr:{n:'Crush',hp:150,lp:9000,bits:[10,8,6],hold:[2,3,4]}};
 const DMIX=[0,-24,-17,-11];
-let distMode=0,distType='od';const sdist={vocals:0,drums:0,bass:0,other:0};
+let distMode=0,distType='od';const sdist={vocals:0,drums:0,bass:0,guitars:0,other:0};
 function distCore(type,lv,fs,rmsIn){
  const C=DT[type],SN=.126/Math.max(rmsIn,1e-4),g=C.g?C.g[lv-1]:1,b=C.b||0,tb=Math.tanh(b),cb=Math.max(-1,Math.min(1,b));
  let f,F;
@@ -2234,7 +2241,7 @@ function doubleVocal(ch,fs,lv){
 }
 
 /* ---- stem balance ---- */
-const STEMS=['vocals','drums','bass','other'];
+const STEMS=['vocals','drums','bass','guitars','other'];
 let stemData=null,stemStart=0,stemLen=0,stemWorker=null;
 const sgain={},smute={},ssolo={};
 STEMS.forEach(s=>{sgain[s]=0;smute[s]=false;ssolo[s]=false});
@@ -2354,7 +2361,7 @@ function msRefresh(){
  spGains();
  if(regions.some(isStemEdit)){regRender();drawWave()}
 }
-/* Leftovers for a server-made Other (Demucs or DeFormer, O.om): O.raw is that model's own Other; O.d.other = raw + amount x (song - all four stems).
+/* Leftovers for a server-made Other (Demucs or DeFormer, O.om): O.raw is that model's own Other; O.d.other = raw + amount x (song - all the stems).
    0 keeps the model's own Other, 100 gives exactly the song minus the other stems (Standard Other). */
 let leftAmt=0;
 function leftApply(){
@@ -2376,7 +2383,9 @@ function mixRows(){
   $('sw-'+s).onclick=e=>{const r=e.currentTarget.getBoundingClientRect();spSeekTo(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*spDur())};
   $('dl-'+s).onclick=()=>stemSave(s);
  });
+ $('sdl-guitars').style.display=stemData&&stemData.guitars?'':'none';
  $('mix').hidden=false;
+ if(ai.res&&ai.res.edits.some(x=>aiInstr(x)||aiSrcG(x)))aiShow(ai.res);   // a Guitars stem came or went
  spReset();swAll();
  if(stemData)analyzeStems();
  histAbsorb();
@@ -2398,12 +2407,13 @@ function analyzeStems(){
  const tgt=BALTGT[genre]||BALTGT.auto;
  suggested={};const rows=[];let any=false;
  for(const s of STEMS){
+  if(s==='guitars')continue;   // judged together with other: the typical ranges count guitars as part of it
   if(!stemData[s]){rows.push([s,'—','']);continue}
-  const l=lufs(kseg(stemData[s],fs)),rel=l-mixL,[lo,hi]=tgt[s];
+  const G=s==='other'&&stemData.guitars,l=lufs(kseg(G?stemData[s].map((x,c)=>{const y=Float32Array.from(x),g=G[c];for(let i=0;i<y.length;i++)y[i]+=g[i];return y}):stemData[s],fs)),rel=l-mixL,[lo,hi]=tgt[s];
   let d=rel<lo?lo-rel:rel>hi?hi-rel:0;
   d=Math.max(-6,Math.min(6,Math.round(d*2)/2));
-  suggested[s]=d;if(d)any=true;
-  rows.push([s,rel.toFixed(1),d?(d>0?'+':'')+d:'ok',`typical ${lo} to ${hi}`]);
+  suggested[s]=d;if(G)suggested.guitars=d;if(d)any=true;
+  rows.push([G?'guitars + other':s,rel.toFixed(1),d?(d>0?'+':'')+d:'ok',`typical ${lo} to ${hi}`]);
  }
  $('sugg').innerHTML='<div style="margin-bottom:6px">Measured balance against the full mix'+(genre!=='auto'?' ('+genre+' targets)':'')+':</div>'+
   '<table>'+rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]==='—'?'—':r[1]+' dB'}</td><td class="${r[2]==='ok'?'ok':''}">${r[2]}</td></tr>`).join('')+'</table>'+
@@ -2461,8 +2471,10 @@ const SRV_KEY='gpmaster.sepsrv.v1';
 const srvOn=()=>$('sepOn').value==='server';
 const SRVM=['vocals','drums','bass','other'],srvModels=()=>Object.fromEntries(SRVM.map(k=>[k,$('srvM-'+k).value]));
 const SSK=['vocals','drums','bass'];
-function srvSave(){const o={on:$('sepOn').value,url:$('srvUrl').value.trim(),models:srvModels(),ticks:Object.fromEntries(SSK.map(k=>[k,$('ss-'+k).checked]))};if($('srvRemember').checked&&$('srvTok').value)o.tok=$('srvTok').value;try{localStorage.setItem(SRV_KEY,JSON.stringify(o))}catch(_){}}
-function srvUI(){const on=srvOn();$('srvBox').hidden=!on;$('wsel').style.display=on?'none':''}
+const gtrCan=()=>srvOn()&&$('srvM-other').value==='deformer',gtrWant=()=>gtrCan()&&$('ss-guitars').checked;
+function gtrUI(){const on=srvOn(),can=gtrCan();$('gtrL').hidden=!on;$('ss-guitars').disabled=!can;$('gtrHint').hidden=!on||can;if(src&&regions.length)regRender()}
+function srvSave(){const o={on:$('sepOn').value,url:$('srvUrl').value.trim(),models:srvModels(),ticks:Object.fromEntries([...SSK,'guitars'].map(k=>[k,$('ss-'+k).checked]))};if($('srvRemember').checked&&$('srvTok').value)o.tok=$('srvTok').value;try{localStorage.setItem(SRV_KEY,JSON.stringify(o))}catch(_){}}
+function srvUI(){const on=srvOn();$('srvBox').hidden=!on;$('wsel').style.display=on?'none':'';gtrUI()}
 function srvInit(){
  let o={};try{o=JSON.parse(localStorage.getItem(SRV_KEY)||'{}')||{}}catch(_){}
  $('sepOn').value=o.on==='server'?'server':'browser';
@@ -2473,10 +2485,12 @@ function srvInit(){
  if(typeof o.tok==='string'){$('srvTok').value=o.tok;$('srvRemember').checked=true}
  // which stems to separate (added in v66); ignored unless it ticks at least one
  const tk=o.ticks&&typeof o.ticks==='object'?o.ticks:null;
- if(tk&&SSK.every(k=>typeof tk[k]==='boolean')&&SSK.some(k=>tk[k]))SSK.forEach(k=>$('ss-'+k).checked=tk[k]);
+ if(tk&&SSK.every(k=>typeof tk[k]==='boolean')&&(SSK.some(k=>tk[k])||tk.guitars===true))SSK.forEach(k=>$('ss-'+k).checked=tk[k]);
+ if(tk)$('ss-guitars').checked=tk.guitars===true;   // added in v74
  $('sepOn').onchange=()=>{srvUI();srvSave()};
  // save as you type too, so closing the page before leaving the box keeps it
- $('srvUrl').onchange=$('srvUrl').oninput=$('srvTok').onchange=$('srvTok').oninput=$('srvRemember').onchange=srvSave;SRVM.forEach(k=>$('srvM-'+k).onchange=srvSave);SSK.forEach(k=>$('ss-'+k).addEventListener('change',srvSave));
+ $('srvUrl').onchange=$('srvUrl').oninput=$('srvTok').onchange=$('srvTok').oninput=$('srvRemember').onchange=srvSave;SRVM.forEach(k=>$('srvM-'+k).onchange=srvSave);[...SSK,'guitars'].forEach(k=>$('ss-'+k).addEventListener('change',srvSave));
+ $('srvM-other').addEventListener('change',gtrUI);$('ss-guitars').addEventListener('change',gtrUI);
  $('srvForget').onclick=()=>{$('srvTok').value='';$('srvRemember').checked=false;srvSave();$('srvMsg').textContent='Token removed from this page and from this browser\u2019s storage.'};
  $('srvTest').onclick=()=>{const u=$('srvUrl').value.trim();if(!/^https?:\/\/\S+$/.test(u)){$('srvMsg').textContent='Enter the server address, starting with https://';return}
   $('srvMsg').textContent='Checking…';sepRemoteCheck(u,$('srvTok').value).then(r=>$('srvMsg').textContent=r.msg,e=>$('srvMsg').textContent=e.message)};
@@ -2495,7 +2509,7 @@ function runSeparation(scope){
  if(arr&&scope==='preview'){ssay('While the song is rearranged, separate the whole song: stems are made from the original file and then follow the arrangement.',1);return}
  if(location.protocol==='file:'){ssay(sepExplain(new Error('file://')),1);return}
  const r=scope==='preview'?exRange():{start:0,len:orig.buf.length};
- const chosen=['vocals','drums','bass'].filter(s=>$('ss-'+s).checked);
+ const chosen=SSK.filter(s=>$('ss-'+s).checked);if(gtrWant())chosen.push('guitars');
  if(!chosen.length){ssay('Pick at least one stem to separate.',1);return}
  spReset();busy(true);$('sepPv').disabled=true;$('sepAll').disabled=true;$('mix').hidden=true;$('sbar').style.width='0';
  const ch=chans(orig.buf),mix=[new Float32Array(ch[0].subarray(r.start,r.start+r.len)),new Float32Array(ch[1].subarray(r.start,r.start+r.len))];
@@ -2505,10 +2519,12 @@ function runSeparation(scope){
   if(!/^https?:\/\/\S+$/.test(u)||!$('srvTok').value){ssay('Enter your separation server\u2019s address and access token, or choose Separate on: This browser.',1);free();return}
   stemWorker=separateRemote({mix,stems:[...chosen,'other'],sampleRate:src.sampleRate,url:u,token:$('srvTok').value,models:srvModels(),onStatus:t=>ssay(t),onProgress:f=>{$('sbar').style.width=(f*100).toFixed(1)+'%'}});
   stemWorker.then(d=>{
+   // guitars just split out of Other: start from Other's level and mute, so the balance does not jump
+   const split=d.result.guitars&&!(orig.stems&&orig.stems.d.guitars);if(split){sgain.guitars=sgain.other;smute.guitars=smute.other}
    orig.stems={d:d.result,start:r.start,len:r.len,scope,om:SEP_SRV_OTHER.includes(d.models.other)?d.models.other:''};
    if(orig.stems.om)orig.stems.raw=d.result.other;leftApply();arrStems();
    $('sbar').style.width='100%';
-   ssay(`Separated ${scope==='preview'?'the 30-second section':'the whole song'} in ${((performance.now()-t0)/60000).toFixed(1)} min on your server${(t=>t.length?' with '+t.join(', '):'')(Object.entries(d.models).filter(([,m])=>m!=='mdx').map(([k,m])=>SEP_MNAME[m]+' '+k))}${d.provider?' ('+(/CUDA/.test(d.provider)?'GPU':'CPU')+', '+d.serverSecs+' s of processing)':''}.`);
+   ssay(`Separated ${scope==='preview'?'the 30-second section':'the whole song'} in ${((performance.now()-t0)/60000).toFixed(1)} min on your server${(t=>t.length?' with '+t.join(', '):'')(Object.entries(d.models).filter(([,m])=>m!=='mdx').map(([k,m])=>SEP_MNAME[m]+' '+k))}${d.provider?' ('+(/CUDA/.test(d.provider)?'GPU':'CPU')+', '+d.serverSecs+' s of processing)':''}.${split&&regions.some(r=>r.stem==='other')?' Your edits on Other no longer include the guitars; check them under Volume automation.':''}`);
    mixRows();free();regRender();drawWave();stemsSave();
   }).catch(err=>{ssay('Separation failed: '+(err&&err.message||err),1);free()});
   return;
@@ -3001,19 +3017,20 @@ clickUI();
 const AIKEY='gpmaster.aikey.v1',AICFG='gpmaster.ai.v1',AIAPI='https://generativelanguage.googleapis.com/v1beta/';
 const ai={key:'',model:'gemini-flash-latest',busy:null,res:null};
 const aiStr=(e,x)=>({type:'string',format:'enum',enum:e,...x});
-const AISCHEMA={type:'object',properties:{
+const aiStems=()=>['mix','vocals','drums','bass',...(hasGtr()?['guitars']:[]),'other'];
+const AISCHEMA=()=>({type:'object',properties:{
  summary:{type:'string'},
  edits:{type:'array',items:{type:'object',properties:{
   start:{type:'number'},end:{type:'number'},section:{type:'string'},
-  target:aiStr(['mix','vocals','drums','bass','other']),action:aiStr(['level','eq','tame','bypass','filter','reverb','delay','pan','riser','downlifter','pitch_shift','repeat','cut']),
+  target:aiStr(aiStems()),action:aiStr(['level','eq','tame','bypass','filter','reverb','delay','pan','riser','downlifter','pitch_shift','repeat','cut']),
   gain_db:{type:'number'},freq_hz:{type:'number'},shape:aiStr(['bell','narrow','wide','low_shelf','high_shelf']),
   strength:aiStr(['light','medium','strong']),filter_type:aiStr(['low_pass','high_pass']),from_hz:{type:'number'},to_hz:{type:'number'},resonance:{type:'number'},
   mix:{type:'number'},size:aiStr(['small','medium','large','huge']),delay_note:aiStr(['1/2','1/4','dotted_1/4','1/8','dotted_1/8','1/16']),feedback:{type:'number'},ping_pong:{type:'boolean'},
   pan:{type:'number'},width:{type:'number'},riser_type:aiStr(['noise','synth','tape','pitch']),freeze:{type:'boolean'},semitones:{type:'number'},downlifter_type:aiStr(['noise','sub','noise_and_sub']),level:{type:'number'},octaves:{type:'number'},
-  key_note:aiStr(['C','C#','D','D#','E','F','F#','G','G#','A','A#','B']),source:aiStr(['mix','vocals','drums','bass','other']),source_start:{type:'number'},snippet:aiStr(['half_beat','beat','2_beats','bar']),impact:{type:'boolean'},
+  key_note:aiStr(['C','C#','D','D#','E','F','F#','G','G#','A','A#','B']),source:aiStr(aiStems()),source_start:{type:'number'},snippet:aiStr(['half_beat','beat','2_beats','bar']),impact:{type:'boolean'},
   reason:{type:'string'}},required:['start','end','action','reason']}},
  advice:{type:'array',items:{type:'object',properties:{start:{type:'number'},end:{type:'number'},section:{type:'string'},text:{type:'string'}},required:['text']}}
-},required:['summary','edits','advice']};
+},required:['summary','edits','advice']});
 const aiSay=(t,e)=>{$('aiMsg').textContent=t;$('aiMsg').className='hint'+(e?' err':'')};
 function aiLoad(){
  try{const k=localStorage.getItem(AIKEY);if(k){ai.key=k;$('aiKey').value=k;$('aiRemember').checked=true}}catch(_){}
@@ -3105,7 +3122,7 @@ The app can apply only these edits, each to a time range of the full mix, before
 Rules:
 - start and end are seconds from the start of the song as plain numbers (for example 62.4). Each range is at least 0.5 s long and lies within 0 to ${F.dur}.
 - Prefer musical boundaries: bar lines and section starts. Name the section in "section".
-- "target": "mix" for the whole mix, or "vocals", "drums", "bass" or "other" (pads, synths, guitars, keys) to apply a level, eq, tame, filter, reverb, delay or pan edit to that instrument only; the app separates the song into these four stems. Prefer a stem target when the problem belongs to one instrument (for example cut 1-2 kHz in "other" to clear room for the vocal). bypass always applies to the whole mix.
+- "target": "mix" for the whole mix, or "vocals", "drums", "bass"${hasGtr()?', "guitars" or "other" (pads, synths, keys)':' or "other" (pads, synths, guitars, keys)'} to apply a level, eq, tame, filter, reverb, delay or pan edit to that instrument only; the app separates the song into these ${hasGtr()?'five':'four'} stems. Prefer a stem target when the problem belongs to one instrument (for example cut 1-2 kHz in "other" to clear room for the vocal). bypass always applies to the whole mix.
 - To mute or nearly mute one instrument for a range, use level on that stem with gain_db down to -60 (stem level edits go from -60 to +12; whole-mix level stays within -12 to +12).
 - Keep moves modest: level and EQ usually within plus or minus 4 dB unless the problem is severe.
 - Do not suggest whole-song loudness, limiting or whole-song EQ; the app's mastering settings handle those.
@@ -3132,7 +3149,7 @@ async function aiAnalyze(){
   const A=await aiAudio(),ask=$('aiAsk').value.trim().slice(0,2000);
   aiSay('Sending '+(A.size/1e6).toFixed(1)+' MB to Gemini ('+ai.model+'). This usually takes 20 to 60 seconds…');
   const body={contents:[{role:'user',parts:[{inline_data:{mime_type:A.mime,data:A.data}},{text:aiPrompt(aiFacts(),ask)}]}],
-   generationConfig:{temperature:.4,responseMimeType:'application/json',responseSchema:AISCHEMA}};
+   generationConfig:{temperature:.4,responseMimeType:'application/json',responseSchema:AISCHEMA()}};
   const r=await fetch(AIAPI+'models/'+encodeURIComponent(ai.model)+':generateContent',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':ai.key},body:JSON.stringify(body)});
   const d=await r.json().catch(()=>({}));
   if(!r.ok)throw aiErr(r.status,d);
@@ -3158,7 +3175,7 @@ function aiParse(txt,fromOrig){
   if(s==null||t==null||!AIACT[act]){skipped.push(e);continue}
   if(fromOrig&&arr){const fs=orig.buf.sampleRate,a=srcToOut(arr,Math.round(s*fs),Math.round(s*fs)+1),b=srcToOut(arr,Math.round(t*fs)-1,Math.round(t*fs));if(!a.length||!b.length){skipped.push(e);continue}s=a[0][0]/fs;t=(b[0][0]+1)/fs}
   s=cl(s,0,D);t=cl(t,0,D);if(t-s<.25){skipped.push(e);continue}
-  const x={s,e:t,act,section:String(e.section||'').slice(0,60),target:['vocals','drums','bass','other'].includes(e.target)?e.target:'mix',reason:String(e.reason||'').slice(0,400),st:'new'};
+  const x={s,e:t,act,section:String(e.section||'').slice(0,60),target:STEMS.includes(e.target)?e.target:'mix',reason:String(e.reason||'').slice(0,400),st:'new'};
   if(act==='level'||act==='eq')x.g=Math.round(cl(num(e.gain_db)??0,act==='level'&&x.target!=='mix'?-60:-12,12)*2)/2;
   if(act==='eq'){x.f=Math.round(cl(num(e.freq_hz)??1000,20,20000));x.sh=RSH[e.shape]?e.shape:'bell'}
   if(act==='tame')x.k={light:1,medium:2,strong:3}[e.strength]||2;
@@ -3190,17 +3207,24 @@ function aiDesc(x){
  if(f&&x.act==='pan')return'Pan '+(f.amt?Math.abs(f.amt)+(f.amt<0?' L':' R'):'centre')+', width '+f.wd+'%';
  return x.act==='level'?(x.g<=-60?'Mute':'Level '+sg(x.g)):x.act==='eq'?'EQ '+sg(x.g)+' at '+fq(x.f)+' ('+RSH[x.sh][2]+')':x.act==='tame'?'Tame dynamics, '+['','light','medium','strong'][x.k]:'No tone processing';
 }
+/* A suggestion for the guitars (from Earprint, or made before the song was separated again) when the song has no Guitars
+   stem: it goes to Other, which holds them, with a note. Not a level cut or mute: that would pull down the keys and pads too. */
+const aiInstr=x=>x.target==='guitars'&&!['bypass','riser','downlifter','repeat','cut'].includes(x.act),aiSrcG=x=>x.act==='riser'&&!!x.fx&&(x.fx.kind==='tape'||x.fx.kind==='pitch')&&x.fx.src==='guitars';
+const aiBlock=x=>!hasGtr()&&aiInstr(x)&&x.act==='level'&&x.g<0,aiToOther=x=>!hasGtr()&&!aiBlock(x)&&(aiInstr(x)||aiSrcG(x));
+const AIFB='The song has no Guitars stem, so this ';
 function aiShow(R){
  ai.res=R;const o=$('aiOut');
- const open=R.edits.filter(x=>x.st==='new').length;
- const nst=R.edits.filter(x=>x.st==='new'&&((x.target!=='mix'&&!['bypass','riser','downlifter'].includes(x.act))||(x.act==='riser'&&x.fx&&(x.fx.kind==='tape'||x.fx.kind==='pitch')&&x.fx.src!=='mix'))).length;
+ const open=R.edits.filter(x=>x.st==='new'&&!aiBlock(x)).length;
+ const nst=R.edits.filter(x=>x.st==='new'&&!aiBlock(x)&&((x.target!=='mix'&&!['bypass','riser','downlifter'].includes(x.act))||(x.act==='riser'&&x.fx&&(x.fx.kind==='tape'||x.fx.kind==='pitch')&&x.fx.src!=='mix'))).length;
  let h=(R.summary?`<p class="aisum">${esc(R.summary)}</p>`:'')
   +(nst&&!stemsWhole()?`<p class="aiwarn"><b>${nst} of these edits ${nst>1?'use':'uses'} one instrument.</b> Stem edits are applied only after the song is separated into stems: under <b>Stem balance</b>, press <b>Separate whole song</b> and keep <b>Master the rebalanced mix</b> on. Until then they wait in the region list, marked as waiting; you can also switch one to <b>Whole mix</b> there.</p>`:'')+(open>1?`<button type="button" class="btn" id="aiAll">Accept all ${open} edits</button>`:'');
  h+=R.edits.map((x,i)=>`<div class="aic${x.st!=='new'?' done':''}"><div class="ah"><b>${esc(tcf2(x.s))}&ndash;${esc(tcf2(x.e))}</b>${x.section?`<span>${esc(x.section)}</span>`:''}<b style="margin-left:auto">${esc(aiDesc(x))}</b></div>`
   +`<div class="aw">${esc(x.reason)}</div>`
-  +(x.act==='riser'||x.act==='downlifter'?(x.act==='riser'&&(x.fx.kind==='tape'||x.fx.kind==='pitch')&&x.fx.src!=='mix'?`<div class="aw">Uses the <b>${esc(x.fx.src)}</b> stem as its source.${stemData&&stemData[x.fx.src]?'':' <span class="rw">Needs the song separated into stems first.</span>'}</div>`:'')
+  +(x.st!=='new'?'':aiBlock(x)?`<div class="aw"><span class="rw">Needs a Guitars stem.</span> Without one the guitars sit in Other, and turning that down would pull the keys and pads down too. Under Stem balance, choose My server, set Other to DeFormer, tick Guitars and separate the whole song.</div>`
+   :aiToOther(x)?`<div class="aw">${AIFB}${aiSrcG(x)?'uses the <b>other</b> stem as its source':'applies to the <b>other</b> stem'}, which also has the keys and pads.${stemsWhole()?'':' <span class="rw">Needs the song separated into stems first.</span>'}</div>`:'')
+  +(x.st==='new'&&(aiBlock(x)||aiToOther(x))||x.fb?'':x.act==='riser'||x.act==='downlifter'?(x.act==='riser'&&(x.fx.kind==='tape'||x.fx.kind==='pitch')&&x.fx.src!=='mix'?`<div class="aw">Uses the <b>${esc(x.fx.src)}</b> stem as its source.${stemData&&stemData[x.fx.src]?'':' <span class="rw">Needs the song separated into stems first.</span>'}</div>`:'')
   :x.target!=='mix'?`<div class="aw">${x.act==='bypass'?`Meant for the ${esc(x.target)}; no tone processing always applies to the whole mix.`:`Applies to the <b>${esc(x.target)}</b> stem only.`+(stemsWhole()?'':' <span class="rw">Needs the song separated into stems first.</span>')}</div>`:'')
-  +`<div class="ab">${x.st==='new'?`<button type="button" data-ail="${i}">${ICO.play}Listen</button><button type="button" class="ok" data-aia="${i}">Accept</button><button type="button" data-air="${i}">Skip</button>`:`<span class="aw" style="margin:0">${x.st==='ok'?(x.act==='repeat'||x.act==='cut'?'Applied to the arrangement.':'Added as a region.'):x.st==='gone'?'Its bars were cut from the arrangement.':'Skipped.'}</span>`}</div></div>`).join('');
+  +`<div class="ab">${x.st==='new'?`<button type="button" data-ail="${i}">${ICO.play}Listen</button><button type="button" class="ok" data-aia="${i}"${aiBlock(x)?' disabled':''}>Accept</button><button type="button" data-air="${i}">Skip</button>`:`<span class="aw" style="margin:0">${x.st==='ok'?(x.act==='repeat'||x.act==='cut'?'Applied to the arrangement.':x.fb?'Added as a region on Other (no Guitars stem).':'Added as a region.'):x.st==='gone'?'Its bars were cut from the arrangement.':'Skipped.'}</span>`}</div></div>`).join('');
  if(R.adv.length)h+=`<span class="lbl" style="margin:12px 0 4px">Advice the app cannot apply</span><ul class="aiadv">`+R.adv.map(a=>`<li>${a.s!=null&&a.e!=null?`<b>${esc(tcf2(a.s))}&ndash;${esc(tcf2(a.e))}</b> `:''}${a.section?esc(a.section)+': ':''}${esc(a.text)}</li>`).join('')+'</ul>';
  if(R.skipped)h+=`<p class="hint">${R.skipped} suggestion${R.skipped>1?'s were':' was'} left out because the time range or action could not be used.</p>`;
  if(!R.edits.length&&!R.adv.length)h+='<p class="hint">No edits suggested.</p>';
@@ -3208,20 +3232,21 @@ function aiShow(R){
  o.querySelectorAll('[data-ail]').forEach(b=>b.onclick=()=>{const x=R.edits[+b.dataset.ail];vwShow(x.s/src.duration);wpSeek(x.s);if(!wpOn)wpPlay()});
  o.querySelectorAll('[data-aia]').forEach(b=>b.onclick=()=>{aiAccept([+b.dataset.aia]);});
  o.querySelectorAll('[data-air]').forEach(b=>b.onclick=()=>{R.edits[+b.dataset.air].st='no';aiShow(R)});
- const all=$('aiAll');if(all)all.onclick=()=>aiAccept(R.edits.map((x,i)=>x.st==='new'?i:-1).filter(i=>i>=0));
+ const all=$('aiAll');if(all)all.onclick=()=>aiAccept(R.edits.map((x,i)=>x.st==='new'&&!aiBlock(x)?i:-1).filter(i=>i>=0));
 }
 function aiAccept(ix){
  const R=ai.res,fs=src.sampleRate;let last=null;
  const ar=ix.filter(i=>R.edits[i]&&(R.edits[i].act==='repeat'||R.edits[i].act==='cut'));ix=ix.filter(i=>!ar.includes(i));
  for(const i of ix){
-  const x=R.edits[i];if(!x||x.st!=='new')continue;
+  const x=R.edits[i];if(!x||x.st!=='new'||aiBlock(x))continue;
+  const fb=aiToOther(x);
   const ts=snapT(x.s),te=Math.max(snapT(x.e),ts+.25);
   const r={s:Math.round(ts*fs),e:Math.round(te*fs),mode:{level:'gain',eq:'eq',tame:'tame',bypass:'skip',downlifter:'down',pitch_shift:'pitch'}[x.act]||x.act,amt:x.act==='tame'?x.k:x.g||0,
-   note:(x.section?x.section+': ':'')+x.reason+(x.target!=='mix'?' (meant for the '+x.target+')':'')};
+   note:(x.section?x.section+': ':'')+x.reason+(x.target!=='mix'?' (meant for the '+x.target+(fb&&aiInstr(x)?'; on Other because the song has no Guitars stem':'')+')':'')};
   if(x.act==='eq'){r.f=x.f;r.sh=x.sh}
-  if(x.fx)Object.assign(r,x.fx);
-  if(x.target!=='mix'&&x.act!=='bypass'&&x.act!=='riser'&&x.act!=='downlifter')r.stem=x.target;
-  regions.push(r);x.st='ok';last=r;
+  if(x.fx)Object.assign(r,x.fx);if(fb&&aiSrcG(x))r.src='other';
+  if(x.target!=='mix'&&x.act!=='bypass'&&x.act!=='riser'&&x.act!=='downlifter')r.stem=fb?'other':x.target;
+  regions.push(r);x.st='ok';x.fb=fb;last=r;
  }
  if(last){regions.sort((p,q)=>p.s-q.s);regSel=regions.indexOf(last);regRender();drawWave();aiShow(R)}
  /* arrangement edits last, latest first, so earlier ones keep their times */
@@ -3795,7 +3820,7 @@ const HELP={
 <p>Separation downloads about 123 MB of models the first time and is slow — several times the length of the audio. <b>Use the 30-second option first</b>, and use a desktop browser: a full song needs more memory than most phones have.</p>
 <p><b>Separate once:</b> the stems are saved on this device with the song&rsquo;s regions and stem levels, and come back automatically when you load the same file again, even after a refresh. <b>Forget saved stems</b> removes them.</p>
 <p>Stems only apply to the section you separated. Separated audio carries artifacts; real stems from your session are always better if you have them.</p>
-<p><b>Separate on: My server</b> runs the same models on your own server (for example a free Modal GPU) instead of in this browser: much faster, but the section is uploaded to that server. Paste its address and access token and press Test. No server yet? <b>Server kit</b> downloads a small zip that sets one up on Modal; follow its README.txt. <b>Models</b> picks one per stem: Standard (the browser&rsquo;s), Demucs (Meta&rsquo;s htdemucs_ft, often crisper drums) or, for vocals, RoFormer (a newer, heavier vocal model), or DeFormer (Meta&rsquo;s newest model, often the clearest vocals and drums on dense, produced songs, but slower: about half the song&rsquo;s length for a full song, on costlier GPUs). Other: Standard is the song minus the stems (adds up exactly, but collects their leftovers); Other: Demucs is Demucs&rsquo;s own, usually cleaner, Other model; Other: DeFormer is its guitars, keys, piano, strings and the rest added together. With either, <b>Leftovers in Other</b> adds back what no model caught (0% the model&rsquo;s own Other, 100% the same as Standard). Mix and match, and compare on one song.</p>`,
+<p><b>Separate on: My server</b> runs the same models on your own server (for example a free Modal GPU) instead of in this browser: much faster, but the section is uploaded to that server. Paste its address and access token and press Test. No server yet? <b>Server kit</b> downloads a small zip that sets one up on Modal; follow its README.txt. <b>Models</b> picks one per stem: Standard (the browser&rsquo;s), Demucs (Meta&rsquo;s htdemucs_ft, often crisper drums) or, for vocals, RoFormer (a newer, heavier vocal model), or DeFormer (Meta&rsquo;s newest model, often the clearest vocals and drums on dense, produced songs, but slower: about half the song&rsquo;s length for a full song, on costlier GPUs). Other: Standard is the song minus the stems (adds up exactly, but collects their leftovers); Other: Demucs is Demucs&rsquo;s own, usually cleaner, Other model; Other: DeFormer is its guitars, keys, piano, strings and the rest added together. With either, <b>Leftovers in Other</b> adds back what no model caught (0% the model&rsquo;s own Other, 100% the same as Standard). <b>Guitars</b> (with Other: DeFormer) takes acoustic and electric guitars out of Other as a fifth stem, at no extra server time; expect some bleed, so it suits level moves of a few dB better than soloing. Mix and match, and compare on one song.</p>`,
 'Processing mode':`<p><b>Full master</b> analyzes the song and adapts every stage to it. <b>Light polish</b> applies one fixed EQ and compressor, identical for every song. <b>Loudness only</b> changes no tone at all.</p>
 <p>Loudness only is the honest choice when you trust your mix. It is also the best way to hear what the other modes are doing: master once each way and compare.</p>
 <p>Clarity, width, the vocal enhancer, the pumper and the processing amount apply to Full master only.</p>`,
