@@ -30,7 +30,7 @@ def _fetch_ckpts():
 image = (
     modal.Image.debian_slim(python_version='3.12')
     .apt_install('ffmpeg', 'git')
-    .env({'TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD': '1'})  # demucs 4.0.1 pickles need it on torch>=2.6
+    .env({'TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD': '1', 'PYTORCH_CUDA_ALLOC_CONF': 'expandable_segments:True'})  # demucs 4.0.1 pickles need it on torch>=2.6
     .pip_install('torch==2.7.1', 'torchaudio==2.7.1', 'demucs==4.0.1', 'numpy==2.2.6', 'soundfile==0.13.1')
     .pip_install(f'git+https://github.com/facebookresearch/DeFormer@{DEFORMER_COMMIT}', extra_options='--no-deps')
     .run_commands('python -c "from demucs.pretrained import get_model; get_model(\'htdemucs_ft\')"')
@@ -88,6 +88,35 @@ def _mp3(x):
                            '-b:a', '96k', '-f', 'mp3', '-'], input=np.ascontiguousarray(y.T).tobytes(),
                           capture_output=True, check=True).stdout
 
+def _chunked(model, G):
+    """Replace DeFormer.forward with one that decodes the K stem slots G at a time (same maths:
+    the decoder is per-row, and the per-slot readout gets each slot's own weights by index).
+    The stock forward decodes all 12 slots in one batch and runs out of memory on a 24 GB L4."""
+    import torch, torch.nn.functional as F
+    from deformer.model.blocks import PerSlotReadout
+    def fwd(mix):
+        B, _, L = mix.shape
+        spec = model._stft(F.pad(mix, (0, model.cfg.stft_padding())))
+        outs = []
+        with model._body_autocast(spec):
+            latent, levels = model._encode(spec)
+            slots = model.bottleneck(latent)                          # [B, K, Fr, T, C]
+            for k0 in range(0, model.n_slots, fwd.G):
+                g = min(model.n_slots, k0 + fwd.G) - k0
+                x = slots[:, k0:k0 + g].permute(0, 1, 4, 2, 3).flatten(0, 1)
+                for fusion, up, (skip, sizes, sizes_in) in zip(model.fusions, model.upsamplers, reversed(levels)):
+                    x = fusion(x, skip.repeat_interleave(g, dim=0))
+                    if isinstance(up, PerSlotReadout):
+                        xs = x.view(-1, g, *x.shape[1:])
+                        x = torch.stack([up.slots[k0 + j](xs[:, j], sizes, sizes_in) for j in range(g)], 1).flatten(0, 1)
+                    else:
+                        x = up(x, sizes, sizes_in)
+                outs.append(model._istft(x, B)[..., :L].float())
+        return torch.cat(outs, 1)
+    fwd.G = G
+    model.forward = fwd
+    return fwd
+
 class Clock:
     def __init__(s, torch): s.t = torch
     def __enter__(s):
@@ -113,7 +142,24 @@ def test(links: list[str]) -> bytes:
         with Clock(torch) as c:
             seps[n] = Separator(load_model(f'/ckpt/{n}.pt', dev))
         out['perf'][n] = {'load_s': round(c.secs, 1), 'params_m': round(sum(p.numel() for p in seps[n].model.parameters()) / 1e6, 1)}
-        seps[n].separate(torch.from_numpy(songs[0][:, :SR * 5]), SR)   # warm-up
+        fwd = _chunked(seps[n].model, 1)
+        w = torch.from_numpy(songs[0][:, :seps[n].cfg.segment_samples])[None].to(dev)
+        mem, ref = {}, None
+        for G in (1, 2, 3, 4, 6, 12):     # peak memory of one 4 s window, by slots decoded at once
+            fwd.G = G
+            try:
+                with Clock(torch) as c, torch.no_grad():
+                    y = seps[n].model(w).cpu()
+                mem[G] = round(c.gb, 2)
+                ref = y if ref is None else ref
+                mem[f'{G}_maxdiff'] = float((y - ref).abs().max())   # grouped == one at a time?
+            except torch.OutOfMemoryError:
+                mem[G] = 'OOM'
+            torch.cuda.empty_cache()
+        out['perf'][n]['window_gb_by_group'] = mem
+        print(n, mem, flush=True)
+        fwd.G = max([g for g in (1, 2, 3, 4, 6, 12) if isinstance(mem[g], float) and mem[g] < 16] or [1])
+        out['perf'][n]['group_used'] = fwd.G
     names = seps['deformer_s'].cfg.sources
     extra = [s for s in names if s not in CORE]
     out['stems'] = names
