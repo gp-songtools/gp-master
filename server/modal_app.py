@@ -233,7 +233,9 @@ class TorchSeparator:
         return out
 
 
-@app.cls(image=deformer_image, gpu=['A100', 'A100-80GB'], cpu=4.0, memory=32768, timeout=1800, scaledown_window=120, max_containers=2)
+# max_containers: a song is shared between up to DFM_PARTS GPUs (one per ~45 s), so two songs at once fit
+DFM_PARTS = 4
+@app.cls(image=deformer_image, gpu=['A100', 'A100-80GB'], cpu=4.0, memory=32768, timeout=1800, scaledown_window=120, max_containers=2 * DFM_PARTS)
 class DeFormerSeparator:
     @modal.enter()
     def load(self):
@@ -244,7 +246,7 @@ class DeFormerSeparator:
         print('DeFormer on', self.dev, torch.cuda.get_device_name(0) if self.dev == 'cuda' else '')
 
     @modal.method()
-    def run(self, body: bytes, sr: int, n: int, plan: dict, scale: float, key: str) -> bytes:
+    def run(self, body: bytes, sr: int, n: int, plan: dict, scale: float, key: str, parts: int = DFM_PARTS) -> bytes:
         import deformer_core
 
         def tick(d, t):
@@ -254,7 +256,8 @@ class DeFormerSeparator:
                 pass
         tick(0, 1)  # started: until now poll reports this part as waiting for a GPU
         try:
-            out = deformer_core.run(body, sr, n, plan, scale, self.model, self.dev, tick)
+            out = deformer_core.run(body, sr, n, plan, scale, self.model, self.dev, tick,
+                                    spawn=lambda c, st, rows: DeFormerSeparator().part.spawn(c, st, rows), most=parts)
         except Exception as e:
             print('DeFormer separation failed:', repr(e))
             raise RuntimeError(f'{type(e).__name__}: {e}'[:400]) from None
@@ -267,6 +270,17 @@ class DeFormerSeparator:
         except Exception:
             pass
         return out
+
+    @modal.method()
+    def part(self, chunk, starts: list, rows: list):
+        """A share of another job's windows, started by run() on a second GPU."""
+        import deformer_core
+        try:
+            return deformer_core.part(chunk, starts, rows, self.model, self.dev)
+        finally:
+            import torch
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
 
 
 @app.function(image=web_image, secrets=[secret], timeout=300)
