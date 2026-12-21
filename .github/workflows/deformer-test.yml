@@ -6,7 +6,7 @@ name: DeFormer test
 on:
   push:
     branches: ['claude/fervent-darwin-g20zre']
-    paths: ['deformer-test/**', '.github/workflows/deformer-test.yml']
+    paths: ['deformer-test/RUN']
 
 permissions:
   contents: read

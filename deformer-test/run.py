@@ -27,6 +27,15 @@ def _fetch_ckpts():
         d = hashlib.sha256(open(p, 'rb').read()).hexdigest()
         assert d == h, f'{n}: sha256 mismatch'
 
+import pathlib, sys, base64
+SERVER = pathlib.Path(__file__).resolve().parent.parent / 'server'
+if modal.is_local():
+    sys.path.insert(0, str(SERVER)); import roformer_core
+    _ro = 'python -c "import base64;exec(base64.b64decode(\'%s\'))"' % base64.b64encode(
+        roformer_core.fetch_script('/root/zf', '/torch-models').encode()).decode()
+else:
+    _ro = 'true'
+
 image = (
     modal.Image.debian_slim(python_version='3.12')
     .apt_install('ffmpeg', 'git')
@@ -34,7 +43,10 @@ image = (
     .pip_install('torch==2.7.1', 'torchaudio==2.7.1', 'demucs==4.0.1', 'numpy==2.2.6', 'soundfile==0.13.1')
     .pip_install(f'git+https://github.com/facebookresearch/DeFormer@{DEFORMER_COMMIT}', extra_options='--no-deps')
     .run_commands('python -c "from demucs.pretrained import get_model; get_model(\'htdemucs_ft\')"')
+    .pip_install('rotary-embedding-torch==0.9.2', 'beartype==0.23.1', 'einops==0.8.2', 'packaging')
+    .run_commands(_ro)
     .run_function(_fetch_ckpts)
+    .add_local_file(SERVER / 'roformer_core.py', '/root/roformer_core.py')
 )
 app = modal.App('deformer-test', image=image)
 
@@ -172,15 +184,66 @@ def one(k: int, link: str, n: str) -> tuple:
         print(f'{tag} {n} {mode}: {c.secs:.1f} s, {c.gb:.2f} GB', flush=True)
     return r, files
 
+@app.function(gpu='A100-80GB', cpu=4.0, memory=32768, timeout=1800, max_containers=6)
+def full(k: int, link: str, n: str) -> tuple:
+    """Whole song: today's server stems (RoFormer vocals, Demucs drums/bass/other; once, with S)
+    next to every DeFormer stem. -> (metrics, {path: mp3 bytes})"""
+    import numpy as np, torch
+    from deformer.inference import load_model, Separator
+    dev = 'cuda'
+    x = _loudest(_load(link, k) if link else _synthetic(), CLIP_S * SR)
+    tag, files = f'song{k + 1}', {}
+    r = {'song': k + 1, 'model': n, 'gpu': torch.cuda.get_device_name(0)}
+    if n == 'deformer_s':
+        from demucs.pretrained import get_model
+        from demucs.apply import apply_model
+        import roformer_core
+        files[f'{tag}/mix.mp3'] = _mp3(x)
+        dm = get_model('htdemucs_ft').to(dev).eval()
+        xt = torch.from_numpy(x); ref = xt.mean(0); m, sd = ref.mean(), ref.std()
+        with torch.no_grad():
+            d = apply_model(dm, ((xt - m) / sd)[None], shifts=1, split=True, overlap=0.25, device=dev)[0] * sd + m
+        d = {s: d[i].numpy() for i, s in enumerate(dm.sources)}
+        del dm; torch.cuda.empty_cache()
+        ro = roformer_core.load(dev, '/root/zf', '/torch-models')
+        v = roformer_core.vocals(xt.to(dev), SR, ro, dev).cpu().numpy()
+        del ro; torch.cuda.empty_cache()
+        today = {'vocals': v, 'drums': d['drums'], 'bass': d['bass'], 'other': d['other']}
+        for s_, a in today.items():
+            files[f'{tag}/today_{s_}.mp3'] = _mp3(a)
+        r['today_share_db'] = {s_: round(_db(a, x), 1) for s_, a in today.items()}
+        r['today_recon_db'] = round(_sdr(x, sum(today.values())), 1)
+        r['today'] = {s_: a for s_, a in today.items()}  # removed below; used for agreement
+    sep = Separator(load_model(f'/ckpt/{n}.pt', dev))
+    _chunked(sep.model, 12)   # 80 GB: all 12 slots in one pass, like the stock forward
+    names = sep.cfg.sources
+    with Clock(torch) as c:
+        st = sep.separate(torch.from_numpy(np.ascontiguousarray(x)), SR)
+    st = {s_: v.numpy() for s_, v in st.items()}
+    extra = sum(st[s_] for s_ in names if s_ not in CORE)
+    r['secs'], r['gb'] = round(c.secs, 1), round(c.gb, 2)
+    r['share_db'] = {s_: round(_db(st[s_], x), 1) for s_ in names}
+    r['recon_db'] = round(_sdr(x, sum(st.values())), 1)
+    for s_ in names:
+        if r['share_db'][s_] > -30:
+            files[f'{tag}/{n}_{s_}.mp3'] = _mp3(st[s_])
+    files[f'{tag}/{n}_all-extras.mp3'] = _mp3(extra)
+    if 'today' in r:
+        t = r.pop('today')
+        r['agree_sdr'] = {s_: round(_sdr(t[s_], st[s_]), 1) for s_ in CORE}
+        r['agree_sdr']['other_vs_extras'] = round(_sdr(t['other'], extra), 1)
+    print(f'{tag} {n} full mix: {c.secs:.1f} s, {c.gb:.2f} GB', flush=True)
+    return r, files
+
 @app.local_entrypoint()
 def main(out: str = 'results.tar'):
     links = [l.strip() for l in os.environ.get('DEFORMER_SONGS', '').splitlines() if l.strip()]
     print(f'{len(links)} song link(s); dry run' if not links else f'{len(links)} song link(s)')
     jobs = [(k, l, n) for k, l in enumerate(links or ['']) for n in CKPT]
     res, files = [], {}
-    for j, got in zip(jobs, one.starmap(jobs, return_exceptions=True)):
+    for j, got in zip(jobs, full.starmap(jobs, return_exceptions=True)):
         if isinstance(got, Exception):
-            print(f'song{j[0] + 1} {j[2]} failed: {type(got).__name__}', flush=True)
+            print(f'song{j[0] + 1} {j[2]} failed: {type(got).__name__}: {str(got)[:300]}', flush=True)
             res.append({'song': j[0] + 1, 'model': j[2], 'error': type(got).__name__})
         else:
             res.append(got[0]); files.update(got[1])
