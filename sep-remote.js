@@ -7,7 +7,9 @@
 const SEP_OLD = 'Your separation server is older than this page and cannot run the models you picked. Update it: download a new Server kit and run its setup again (keep your access-token.txt), or pick Standard for every stem.';
 /* per-stem models a server can run: 'mdx' = Standard (the browser's models), 'demucs', 'roformer' (vocals only) */
 // other: 'mdx' = the song minus the separated stems (made here); 'demucs' = Demucs's own Other model
-const SEP_MODELS = { vocals: ['mdx', 'roformer', 'demucs', 'deformer'], drums: ['mdx', 'demucs', 'deformer'], bass: ['mdx', 'demucs', 'deformer'], other: ['mdx', 'demucs', 'deformer'] };
+const SEP_MODELS = { vocals: ['mdx', 'roformer', 'demucs', 'deformer'], drums: ['mdx', 'demucs', 'deformer'], bass: ['mdx', 'demucs', 'deformer'], other: ['mdx', 'demucs', 'deformer'], guitars: ['deformer'] };
+// guitars: only together with DeFormer Other, which then leaves them out
+const SEP_OLD_GTR = 'Your separation server is older than this page and cannot make a Guitars stem. Update it: download a new Server kit and run its setup again (keep your access-token.txt), or untick Guitars.';
 const SEP_MNAME = { mdx: 'Standard', demucs: 'Demucs', roformer: 'RoFormer', deformer: 'DeFormer' };
 // models whose Other is made on the server (Standard Other is the song minus the stems, made here)
 const SEP_SRV_OTHER = ['demucs', 'deformer'];
@@ -21,7 +23,8 @@ function sepRemoteExplain(status, url) {
 
 function separateRemote(o) {
   const url = o.url.replace(/\/+$/, ''), say = o.onStatus || (() => {}), prog = o.onProgress || (() => {});
-  const stems = o.stems.filter(s => s !== 'other'), wantOther = o.stems.includes('other');
+  const wantOther = o.stems.includes('other'), gtr = wantOther && o.stems.includes('guitars') && (o.models || {}).other === 'deformer';
+  const stems = o.stems.filter(s => s !== 'other' && (s !== 'guitars' || gtr));
   const n = o.mix[0].length, L = o.mix[0], R = o.mix[1];
   let dead = false, xhr = null, timer = null, rejectFn;
 
@@ -48,13 +51,20 @@ function separateRemote(o) {
   }
 
   async function run() {
+    if (gtr) {  // ask first: an older server would leave the guitars out after doing all the work
+      say('Checking the separation server…');
+      const x = await req('GET', '/check');
+      if (dead) return;
+      if (x.status !== 200) throw fail(x);
+      if (!((json(x).stem_models || {}).guitars || []).includes('deformer')) throw new Error(SEP_OLD_GTR);
+    }
     let pk = 0;
     for (let i = 0; i < n; i++) { const a = Math.abs(L[i]), b = Math.abs(R[i]); if (a > pk) pk = a; if (b > pk) pk = b; }
     const scale = Math.max(1, pk), k = 32767 / scale, pcm = new Int16Array(2 * n);
     for (let i = 0; i < n; i++) { pcm[2 * i] = Math.round(L[i] * k); pcm[2 * i + 1] = Math.round(R[i] * k); }
     const mb = (pcm.byteLength / 1048576).toFixed(0);
     say('Uploading ' + mb + ' MB to the separation server…');
-    const want = {}, pick = s => (SEP_MODELS[s] || ['mdx']).includes((o.models || {})[s]) ? o.models[s] : 'mdx';
+    const want = {}, pick = s => s === 'guitars' ? 'deformer' : (SEP_MODELS[s] || ['mdx']).includes((o.models || {})[s]) ? o.models[s] : 'mdx';
     for (const s of stems) want[s] = pick(s);
     // Demucs or DeFormer Other: the server makes it. Stems that are not ticked would then be lost, so they
     // are separated too (with the same model) and folded into Other, which keeps "anything you skip stays in Other".
@@ -115,7 +125,7 @@ function separateRemote(o) {
       result[s.name] = out;
     }
     // a server from before Demucs (or DeFormer) Other ignores "other" in the request and leaves it out
-    for (const s of ask) if (!result[s]) throw new Error(s === 'other' || fold.includes(s) ? SEP_OLD : 'The separation server did not return the ' + s + ' stem.');
+    for (const s of ask) if (!result[s]) throw new Error(s === 'guitars' ? SEP_OLD_GTR : s === 'other' || fold.includes(s) ? SEP_OLD : 'The separation server did not return the ' + s + ' stem.');
     if (dOther) {
       for (const s of fold) { for (let c = 0; c < 2; c++) { const y = result[s][c], z = result.other[c]; for (let i = 0; i < n; i++) z[i] += y[i]; } delete result[s]; delete want[s]; }
     } else if (wantOther) {

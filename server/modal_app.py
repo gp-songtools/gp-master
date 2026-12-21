@@ -332,5 +332,5 @@ def web():
         return outs[0] if len(outs) == 1 else merge_results(outs)
 
     offers = {'vocals': ['mdx', 'demucs', 'roformer', 'deformer'], 'drums': ['mdx', 'demucs', 'deformer'],
-              'bass': ['mdx', 'demucs', 'deformer'], 'other': ['demucs', 'deformer']}
+              'bass': ['mdx', 'demucs', 'deformer'], 'guitars': ['deformer'], 'other': ['demucs', 'deformer']}
     return build_api(os.environ.get('GPM_TOKEN', ''), start, poll, offers)

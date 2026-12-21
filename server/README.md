@@ -37,7 +37,8 @@ minute than the L4. A song longer than about a minute is shared between up to fo
 4 minutes, plus 1–2 minutes to start cold GPUs, and uses a little more A100 time in total
 than one GPU would (about 1.3x the song's length, plus each helper's start-up). Shorter
 songs stay on one A100. Choose it per song, for the songs where it sounds better; see
-Modal's pricing page for the current A100 rate.
+Modal's pricing page for the current A100 rate. The optional Guitars stem (acoustic + electric
+guitar, `GROUPS` in `deformer_core.py`) comes from the same pass and adds no GPU time.
 
 You need a Modal account and its command-line tool (`pip install modal`, then
 `modal setup`). Then, in the `gp-master` folder:

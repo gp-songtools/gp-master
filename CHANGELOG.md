@@ -3,6 +3,18 @@
 All notable changes to GP Mastering, newest first. The version number is the small tag beside the app's title.
 This file mirrors `changelog.html`, which is the version shown in the app; keep the two in step.
 
+## v74 — Dec 21
+
+### Added
+
+- **Guitars** as a fifth stem on **Separate on: My server**: set **Other** to DeFormer and tick **Guitars**, and acoustic and electric guitars come out of Other with their own level, mute, solo, WAV, distortion, region edits and Gemini suggestions. It takes no extra server time. Expect some bleed; it suits moves of a few dB better than soloing. Update your server with a new **Server kit** to get it.
+
+- Suggestions aimed at the guitars, for example from Earprint, use the Guitars stem. Without one they go to Other, with a note, except turning the guitars down or muting them, which needs a Guitars stem.
+
+### Fixed
+
+- After separating a song again with other models, the Listen preview could keep playing parts made from the previous stems.
+
 ## v73 — Dec 21
 
 ### Changed
