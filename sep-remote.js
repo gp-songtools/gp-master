@@ -7,8 +7,10 @@
 const SEP_OLD = 'Your separation server is older than this page and cannot run the models you picked. Update it: download a new Server kit and run its setup again (keep your access-token.txt), or pick Standard for every stem.';
 /* per-stem models a server can run: 'mdx' = Standard (the browser's models), 'demucs', 'roformer' (vocals only) */
 // other: 'mdx' = the song minus the separated stems (made here); 'demucs' = Demucs's own Other model
-const SEP_MODELS = { vocals: ['mdx', 'roformer', 'demucs'], drums: ['mdx', 'demucs'], bass: ['mdx', 'demucs'], other: ['mdx', 'demucs'] };
-const SEP_MNAME = { mdx: 'Standard', demucs: 'Demucs', roformer: 'RoFormer' };
+const SEP_MODELS = { vocals: ['mdx', 'roformer', 'demucs', 'deformer'], drums: ['mdx', 'demucs', 'deformer'], bass: ['mdx', 'demucs', 'deformer'], other: ['mdx', 'demucs', 'deformer'] };
+const SEP_MNAME = { mdx: 'Standard', demucs: 'Demucs', roformer: 'RoFormer', deformer: 'DeFormer' };
+// models whose Other is made on the server (Standard Other is the song minus the stems, made here)
+const SEP_SRV_OTHER = ['demucs', 'deformer'];
 function sepRemoteExplain(status, url) {
   if (status === 0) return 'Could not reach the separation server at ' + url + '. Check the address and your connection. A server that has been idle can take a minute to start.';
   if (status === 401) return 'The separation server refused the access token. Check the access token under Separate on: My server.';
@@ -54,12 +56,13 @@ function separateRemote(o) {
     say('Uploading ' + mb + ' MB to the separation server…');
     const want = {}, pick = s => (SEP_MODELS[s] || ['mdx']).includes((o.models || {})[s]) ? o.models[s] : 'mdx';
     for (const s of stems) want[s] = pick(s);
-    // Demucs Other: the server makes it. Stems that are not ticked would then be lost, so they are
-    // separated too (with Demucs) and folded into Other, which keeps "anything you skip stays in Other".
-    const dOther = wantOther && pick('other') === 'demucs';
+    // Demucs or DeFormer Other: the server makes it. Stems that are not ticked would then be lost, so they
+    // are separated too (with the same model) and folded into Other, which keeps "anything you skip stays in Other".
+    const om = wantOther && SEP_SRV_OTHER.includes(pick('other')) ? pick('other') : '', dOther = !!om;
     const fold = dOther ? ['vocals', 'drums', 'bass'].filter(s => !stems.includes(s)) : [];
-    for (const s of fold) want[s] = 'demucs';
-    if (dOther) want.other = 'demucs';
+    for (const s of fold) want[s] = om;
+    if (dOther) want.other = om;
+    const slow = Object.values(want).includes('deformer') ? ' DeFormer takes about as long as the song itself.' : '';
     const ask = Object.keys(want);
     // `model` is for servers from before per-stem models: when every stem uses the same one it still works there
     const same = ask.every(s => want[s] === want[ask[0]]) ? want[ask[0]] : 'mdx';
@@ -85,10 +88,10 @@ function separateRemote(o) {
         const d = json(x), s = Math.round((performance.now() - t0) / 1000);
         if (d.total) {
           best = Math.max(best, d.done / d.total);  // never step back
-          say('Separating on the server… ' + Math.round(best * 100) + '%' + (d.waiting ? ' (waiting for a GPU to start ' + (d.waiting > 1 ? 'the job' : 'part of the job') + ', ' + s + ' s so far)' : ''));
+          say('Separating on the server… ' + Math.round(best * 100) + '%' + (d.waiting ? ' (waiting for a GPU to start ' + (d.waiting > 1 ? 'the job' : 'part of the job') + ', ' + s + ' s so far)' : '') + slow);
           prog(0.1 + 0.8 * best);
         }
-        else say('Waiting for the server to start (' + s + ' s; the first song after a break takes longest)…');
+        else say('Waiting for the server to start (' + s + ' s; the first song after a break takes longest)…' + slow);
         continue;
       }
       if (x.status !== 200) throw fail(x);
@@ -111,7 +114,7 @@ function separateRemote(o) {
       }
       result[s.name] = out;
     }
-    // a server from before Demucs Other ignores "other" in the request and leaves it out
+    // a server from before Demucs (or DeFormer) Other ignores "other" in the request and leaves it out
     for (const s of ask) if (!result[s]) throw new Error(s === 'other' || fold.includes(s) ? SEP_OLD : 'The separation server did not return the ' + s + ' stem.');
     if (dOther) {
       for (const s of fold) { for (let c = 0; c < 2; c++) { const y = result[s][c], z = result.other[c]; for (let i = 0; i < n; i++) z[i] += y[i]; } delete result[s]; delete want[s]; }
@@ -147,7 +150,7 @@ async function sepRemoteCheck(url, token) {
 /* The server kit: the server files from this site, zipped in the browser so the kit always
    matches the code (no build step, nothing committed). The models are not included; Modal
    fetches them from this site, or the user adds a models folder (see server/kit/README.txt). */
-const SEP_KIT = [['server/modal_app.py', 'modal_app.py'], ['server/sep_core.py', 'sep_core.py'], ['server/demucs_core.py', 'demucs_core.py'], ['server/roformer_core.py', 'roformer_core.py'], ['server/torch_core.py', 'torch_core.py'], ['server/api.py', 'api.py'],
+const SEP_KIT = [['server/modal_app.py', 'modal_app.py'], ['server/sep_core.py', 'sep_core.py'], ['server/demucs_core.py', 'demucs_core.py'], ['server/roformer_core.py', 'roformer_core.py'], ['server/torch_core.py', 'torch_core.py'], ['server/deformer_core.py', 'deformer_core.py'], ['server/api.py', 'api.py'],
   ['server/kit/setup.ps1', 'setup.ps1'], ['server/kit/setup.sh', 'setup.sh', 0o755], ['server/kit/README.txt', 'README.txt']];
 let sepCrcT = null;
 function sepCrc(b) {

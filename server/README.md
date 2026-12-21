@@ -11,8 +11,9 @@ minus the stems, worked out in the browser.
 | `demucs_core.py` | The optional Demucs model (htdemucs_ft) |
 | `roformer_core.py` | The optional BS-RoFormer vocal model (viperx ep_317; code from ZFTurbo, pinned) |
 | `torch_core.py` | Runs a job's Demucs and RoFormer stems in the PyTorch image (Modal only) |
+| `deformer_core.py` | The optional DeFormer M model (Meta, CC-BY-NC 4.0; code and weights pinned), Modal only |
 | `api.py` | The web front: access token, CORS, start a job, poll for the result |
-| `modal_app.py` | Deploys both to [Modal](https://modal.com) (Standard on a T4 GPU, Demucs and RoFormer on an L4) |
+| `modal_app.py` | Deploys both to [Modal](https://modal.com) (Standard on a T4 GPU, Demucs and RoFormer on an L4, DeFormer on an A100) |
 | `local.py` | Runs the same server on your own computer or a Linux server |
 | `kit/` | Setup scripts and README for the **Server kit** the app zips up for users |
 
@@ -29,6 +30,11 @@ Modal's free Starter plan includes monthly credits; one song uses about a cent
 of GPU time, including the start-up. Containers shut down two minutes after the last song, so an
 idle server costs nothing. The first song after a break waits about 30–60 s for
 a GPU to start.
+
+DeFormer is the exception. It runs on an A100, which uses credits several times faster per
+minute than the L4, and it is slow: about 1.3x the song's length (a 4-minute song is about
+5 minutes of A100 time, plus 1–2 minutes to start a cold GPU). Choose it per song, for the
+songs where it sounds better; see Modal's pricing page for the current A100 rate.
 
 You need a Modal account and its command-line tool (`pip install modal`, then
 `modal setup`). Then, in the `gp-master` folder:
