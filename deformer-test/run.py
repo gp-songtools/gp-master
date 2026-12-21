@@ -124,91 +124,69 @@ class Clock:
     def __exit__(s, *e):
         s.t.cuda.synchronize(); s.secs = time.time() - s.a; s.gb = s.t.cuda.max_memory_allocated() / 2 ** 30
 
-@app.function(gpu='L4', cpu=4.0, memory=16384, timeout=2400)
-def test(links: list[str]) -> bytes:
+@app.function(gpu='L4', cpu=4.0, memory=16384, timeout=1800, max_containers=6)
+def one(k: int, link: str, n: str) -> tuple:
+    """One song with one DeFormer model -> (metrics, {path: mp3 bytes}). Run in parallel by main()."""
     import numpy as np, torch
     from demucs.pretrained import get_model
     from demucs.apply import apply_model
     from deformer.inference import load_model, Separator
     dev = 'cuda'
-    out, files = {'gpu': torch.cuda.get_device_name(0), 'clip_s': CLIP_S, 'songs': [], 'perf': {}}, {}
-    songs = [_load(l, i) for i, l in enumerate(links)] if links else [_synthetic()]
-    songs = [_loudest(x, CLIP_S * SR) for x in songs]
-    out['dry_run'] = not links
-
+    x = _loudest(_load(link, k) if link else _synthetic(), CLIP_S * SR)
+    tag, files = f'song{k + 1}', {}
+    r = {'song': k + 1, 'model': n, 'secs': round(x.shape[1] / SR, 1), 'gpu': torch.cuda.get_device_name(0)}
+    # Demucs htdemucs_ft exactly as the server runs it (normalised input, shifts=1, overlap=.25)
     dm = get_model('htdemucs_ft').to(dev).eval()
-    seps = {}
-    for n in CKPT:
-        with Clock(torch) as c:
-            seps[n] = Separator(load_model(f'/ckpt/{n}.pt', dev))
-        out['perf'][n] = {'load_s': round(c.secs, 1), 'params_m': round(sum(p.numel() for p in seps[n].model.parameters()) / 1e6, 1)}
-        fwd = _chunked(seps[n].model, 1)
-        w = torch.from_numpy(songs[0][:, :seps[n].cfg.segment_samples])[None].to(dev)
-        mem, ref = {}, None
-        for G in (1, 2, 3, 4, 6, 12):     # peak memory of one 4 s window, by slots decoded at once
-            fwd.G = G
-            try:
-                with Clock(torch) as c, torch.no_grad():
-                    y = seps[n].model(w).cpu()
-                mem[G] = round(c.gb, 2)
-                ref = y if ref is None else ref
-                mem[f'{G}_maxdiff'] = float((y - ref).abs().max())   # grouped == one at a time?
-            except torch.OutOfMemoryError:
-                mem[G] = 'OOM'
-            torch.cuda.empty_cache()
-        out['perf'][n]['window_gb_by_group'] = mem
-        print(n, mem, flush=True)
-        fwd.G = max([g for g in (1, 2, 3, 4, 6, 12) if isinstance(mem[g], float) and mem[g] < 16] or [1])
-        out['perf'][n]['group_used'] = fwd.G
-    names = seps['deformer_s'].cfg.sources
-    extra = [s for s in names if s not in CORE]
-    out['stems'] = names
-
-    for k, x in enumerate(songs):
-        tag, r = f'song{k + 1}', {'song': k + 1, 'secs': round(x.shape[1] / SR, 1)}
+    xt = torch.from_numpy(x)
+    ref = xt.mean(0); m, sd = ref.mean(), ref.std()
+    with Clock(torch) as c, torch.no_grad():
+        d = apply_model(dm, ((xt - m) / sd)[None], shifts=1, split=True, overlap=0.25, device=dev)[0] * sd + m
+    d = {s: d[i].numpy() for i, s in enumerate(dm.sources)}
+    r['demucs'] = {'secs': round(c.secs, 1), 'gb': round(c.gb, 2), 'share_db': {s: round(_db(d[s], x), 1) for s in dm.sources}}
+    del dm; torch.cuda.empty_cache()
+    oth = d['other']
+    if n == 'deformer_s':
         files[f'{tag}/mix.mp3'] = _mp3(x)
-        # Demucs htdemucs_ft exactly as the server runs it (normalised input, shifts=1, overlap=.25)
-        xt = torch.from_numpy(x)
-        ref = xt.mean(0); m, sd = ref.mean(), ref.std()
-        with Clock(torch) as c, torch.no_grad():
-            d = apply_model(dm, ((xt - m) / sd)[None], shifts=1, split=True, overlap=0.25, device=dev)[0] * sd + m
-        d = {s: d[i].numpy() for i, s in enumerate(dm.sources)}
-        r['demucs'] = {'secs': round(c.secs, 1), 'gb': round(c.gb, 2),
-                       'share_db': {s: round(_db(d[s], x), 1) for s in dm.sources}}
-        oth = d['other']
         files[f'{tag}/demucs_other.mp3'] = _mp3(oth)
-        for n, sep in seps.items():
-            for mode, inp in (('mix', x), ('other', oth)):
-                with Clock(torch) as c:
-                    st = sep.separate(torch.from_numpy(np.ascontiguousarray(inp)), SR)
-                st = {s: v.numpy() for s, v in st.items()}
-                ex = sum(st[s] for s in extra)
-                q = {'secs': round(c.secs, 1), 'gb': round(c.gb, 2),
-                     'share_db': {s: round(_db(st[s], inp), 1) for s in names}}
-                if mode == 'other':
-                    q['core_leak_db'] = round(_db(sum(st[s] for s in CORE), inp), 1)   # want very low
-                    q['recon_db'] = round(_sdr(inp, sum(st.values())), 1)             # want high
-                else:
-                    q['extra_vs_demucs_other_sdr'] = round(_sdr(oth, ex), 1)
-                    q['core_vs_demucs_sdr'] = {s: round(_sdr(d[s], st[s]), 1) for s in CORE}
-                for s in extra:
-                    if q['share_db'][s] > -30:
-                        files[f'{tag}/{n}_{mode}_{s}.mp3'] = _mp3(st[s])
-                if mode == 'other':
-                    files[f'{tag}/{n}_other_LEAK_vocals+drums+bass.mp3'] = _mp3(sum(st[s] for s in CORE))
-                r[f'{n}_{mode}'] = q
-                print(f'{tag} {n} {mode}: {c.secs:.1f} s, {c.gb:.2f} GB', flush=True)
-        out['songs'].append(r)
-
-    files['metrics.json'] = json.dumps(out, indent=1).encode()
-    buf = io.BytesIO()
-    with tarfile.open(fileobj=buf, mode='w') as tf:
-        for p, b in files.items():
-            ti = tarfile.TarInfo(p); ti.size = len(b); tf.addfile(ti, io.BytesIO(b))
-    return buf.getvalue()
+    sep = Separator(load_model(f'/ckpt/{n}.pt', dev))
+    _chunked(sep.model, 6)   # 6 slots at a time: 13.7 GB (S) / 14.9 GB (M) peak on an L4, from run 1
+    names = sep.cfg.sources
+    extra = [s for s in names if s not in CORE]
+    r['stems'] = names
+    for mode, inp in (('mix', x), ('other', oth)):
+        with Clock(torch) as c:
+            st = sep.separate(torch.from_numpy(np.ascontiguousarray(inp)), SR)
+        st = {s: v.numpy() for s, v in st.items()}
+        q = {'secs': round(c.secs, 1), 'gb': round(c.gb, 2), 'share_db': {s: round(_db(st[s], inp), 1) for s in names}}
+        if mode == 'other':
+            q['core_leak_db'] = round(_db(sum(st[s] for s in CORE), inp), 1)   # want very low
+            q['recon_db'] = round(_sdr(inp, sum(st.values())), 1)             # want high
+            files[f'{tag}/{n}_other_LEAK_vocals+drums+bass.mp3'] = _mp3(sum(st[s] for s in CORE))
+        else:
+            q['extra_vs_demucs_other_sdr'] = round(_sdr(oth, sum(st[s] for s in extra)), 1)
+            q['core_vs_demucs_sdr'] = {s: round(_sdr(d[s], st[s]), 1) for s in CORE}
+        for s in extra:
+            if q['share_db'][s] > -30:
+                files[f'{tag}/{n}_{mode}_{s}.mp3'] = _mp3(st[s])
+        r[mode] = q
+        print(f'{tag} {n} {mode}: {c.secs:.1f} s, {c.gb:.2f} GB', flush=True)
+    return r, files
 
 @app.local_entrypoint()
 def main(out: str = 'results.tar'):
     links = [l.strip() for l in os.environ.get('DEFORMER_SONGS', '').splitlines() if l.strip()]
     print(f'{len(links)} song link(s); dry run' if not links else f'{len(links)} song link(s)')
-    open(out, 'wb').write(test.remote(links))
+    jobs = [(k, l, n) for k, l in enumerate(links or ['']) for n in CKPT]
+    res, files = [], {}
+    for j, got in zip(jobs, one.starmap(jobs, return_exceptions=True)):
+        if isinstance(got, Exception):
+            print(f'song{j[0] + 1} {j[2]} failed: {type(got).__name__}', flush=True)
+            res.append({'song': j[0] + 1, 'model': j[2], 'error': type(got).__name__})
+        else:
+            res.append(got[0]); files.update(got[1])
+    files['metrics.json'] = json.dumps({'clip_s': CLIP_S, 'runs': res}, indent=1).encode()
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode='w') as tf:
+        for p, b in files.items():
+            ti = tarfile.TarInfo(p); ti.size = len(b); tf.addfile(ti, io.BytesIO(b))
+    open(out, 'wb').write(buf.getvalue())
